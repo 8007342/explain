@@ -1,0 +1,21 @@
+// Cloudflare Workers & Pages settings for EXPLāiN (explain.tlatoani.net).
+// Build first with: flutter build web --release
+// Preview locally with: npx wrangler dev
+// Connected to GitHub in Cloudflare Workers Builds: pushes to `main` build
+// `./build/web` and deploy directly to explain.tlatoani.net.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "explain",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "explain.tlatoani.net",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "./build/web",
+    "not_found_handling": "single-page-application"
+  }
+}

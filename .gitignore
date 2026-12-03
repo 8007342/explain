@@ -1,0 +1,18 @@
+# Local Cloudflare secrets
+.dev.vars
+
+# Forge runtime context (host-generated)
+.forge-expert-context.md
+.forge-startup-context.md
+
+# Flutter / Dart build & IDE artifacts
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.idea/
+*.iml
+.flutter-plugins
+.flutter-plugins-dependencies
+.DS_Store
