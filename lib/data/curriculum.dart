@@ -6,10 +6,15 @@ enum SlideStageKind {
   vectorScaleIntro,
   vectorTipToTail,
   vectorBasisSpan,
+  neuralCharGrid,
+  neuralScaleCascade,
   kidsLunchbags,
   spreadsheetsPlanes3d,
   unitSphereAstrolabe,
-  roadmapPreview,
+  llnUniverses,
+  markovIslands,
+  promptSteeringCapstone,
+  lamportGitDag,
 }
 
 class AcademicReference {
@@ -445,16 +450,18 @@ const List<ExplainSlide> kExplainCurriculum = <ExplainSlide>[
         '“Okay, we have linear matrices and arrows—how does a Neural Network recognize even ONE letter like ‘A’?”',
     tlatoaniAnswer:
         '“It scores tiny pixel arrows with weights, adds a tiny paper-fold (ReLU) so layers don’t collapse back into one matrix, and nudges weights downhill until ‘A’ wins!”',
-    solvedLine: '',
-    stageKind: SlideStageKind.roadmapPreview,
-    isPlayable: false,
+    solvedLine:
+        '“Look at those 5×5 weight templates sharpen as the loss marble rolled downhill—now the network recognizes ‘A’ cleanly! Tap the golden doorway!”',
+    stageKind: SlideStageKind.neuralCharGrid,
     tlatoaniHints: <String>[
-      'Sprint 2 brings the interactive 5×5 letter pixel-grid + ReLU origami fold + live gradient-descent weight nudger here!',
-      'Tap "Tlatoāni’s Notes" right now to read the exact ReLU & backpropagation equations and primary papers.',
+      'Tap "Nudge Weights (Gradient Step)" 3 or 4 times and watch the fuzzy weight grids sharpen into real letter shapes while the loss marble rolls downhill!',
+      'Try tapping pixels on the left 5×5 board to draw your own messy letter—or toggle ReLU ON/OFF to see why folding negative noise matters!',
+      'Once confidence passes 78% after 3 nudges, tap the glowing doorway to scale up to Words & Sentences!',
     ],
     macronHints: <String>[
-      'Lol, those are neurons?! Each one is just a dot product of pixel arrows plus a simple fold!',
-      'Use "Continue Story" below or the Hamburger menu to jump right into our live 3 Kids × 3 Lunchbags stage!',
+      'Lol, those are neurons?! Each one is just a dot product of pixel arrows plus a simple ReLU paper-fold!',
+      'Click "Nudge Weights" a few times—watch the confidence bar for "A" shoot past 90%!',
+      'You can even poke the cyan pixels on the left to test how tolerant my tiny brain is!',
     ],
     notes: TlatoaniNoteContent(
       slogan:
@@ -501,16 +508,18 @@ const List<ExplainSlide> kExplainCurriculum = <ExplainSlide>[
         '“If tiny layers recognize letters, what happens when we make the network HUGE?”',
     tlatoaniAnswer:
         '“Letters team up into words, words team up into sentences, and deep middle layers grow glowing abstract nodes—like ‘is an animal’ or ‘is near water’!”',
-    solvedLine: '',
-    stageKind: SlideStageKind.roadmapPreview,
-    isPlayable: false,
+    solvedLine:
+        '“Exact same letters b-a-n-k, totally different glowing abstract nodes! Context is what bends word arrows into living meaning!”',
+    stageKind: SlideStageKind.neuralScaleCascade,
     tlatoaniHints: <String>[
-      'Sprint 2 brings the interactive Characters → Words → Sentences → Abstract Nodes cascade right here!',
-      'Jump ahead to Slide 10 (3 Kids × 3 Lunchbags) next—it’s live and playable right now!',
+      'Compare "river bank" and "money bank" using the phrase chips below—watch the exact same word "bank" flip from Water & Nature to Finance & Vaults!',
+      'Try "tiny robot" too to see the Helpful Agent concept node light up bright gold!',
+      'Once you compare both "bank" phrases, tap the glowing doorway into 3 Kids × 3 Lunchbags!',
     ],
     macronHints: <String>[
-      'Ooh, so big networks grow middle-layer concepts nobody even typed by hand!',
-      'Click "Continue Story" below to play 3 Kids × 3 Lunchbags with us!',
+      'Whoa—changing ONE neighbor word flipped the whole meaning of "bank" inside layer 4!',
+      'Tap "money bank" right below the stage to watch the golden pulses reroute live!',
+      'Look at those glowing abstract nodes—nobody even programmed them by hand!',
     ],
     notes: TlatoaniNoteContent(
       slogan:
@@ -730,16 +739,18 @@ const List<ExplainSlide> kExplainCurriculum = <ExplainSlide>[
         '“If AI guesses the next word by chance, why doesn’t it just babble random nonsense?”',
     tlatoaniAnswer:
         '“Watch 10 parallel universes toss coins: Weak LLN promises they cluster tightly at snapshot N; Strong LLN promises your trail enters the target tunnel and stays inside forever!”',
-    solvedLine: '',
-    stageKind: SlideStageKind.roadmapPreview,
-    isPlayable: false,
+    solvedLine:
+        '“10 universes clustered tightly at snapshot N (Weak Law), and Universe #1 locked inside the golden tunnel forever (Strong Law)! Now let’s turn counts into Markov Chains!”',
+    stageKind: SlideStageKind.llnUniverses,
     tlatoaniHints: <String>[
-      'Sprint 3 brings our glowing "10 Parallel Universes" Firefly Snapshot vs. Forever-Tunnel Ribbon visualizer right here!',
-      'Open Tlatoāni’s Notes now for the exact distinction between convergence in probability (WLLN) and almost-sure convergence (SLLN).',
+      'Tap "+60 Coin Flips" until N reaches at least 180—watch all 10 parallel universe ribbons pull tightly toward 50%!',
+      'Then switch the lens toggle to "Strong Law (Forever Tunnel)" so you can compare the vertical snapshot vs. the infinite horizontal tunnel!',
+      'Once you’ve tossed 180+ coins and viewed both lenses, the golden doorway to Markov Chains opens!',
     ],
     macronHints: <String>[
-      'Ooh—Weak Law is a single finish-line photo, while Strong Law is a ribbon staying inside the glowing tunnel FOREVER!',
-      'Open Tlatoāni’s Notes to peek at Bernoulli, Borel, Khinchin, and Kolmogorov!',
+      'Look! Early on the ribbons wiggle wildly, then as N grows they squeeze right into the 50% tunnel!',
+      'Click both "Weak Snapshot" AND "Strong Tunnel" below after tossing +60 coins a few times!',
+      'That’s why training over billions of words settles probabilities so cleanly!',
     ],
     notes: TlatoaniNoteContent(
       slogan:
@@ -777,16 +788,18 @@ const List<ExplainSlide> kExplainCurriculum = <ExplainSlide>[
         '“Now that large numbers settled our word counts, can I hop from word to word like stepping stones?”',
     tlatoaniAnswer:
         '“That’s a Markov Chain! Each bridge’s thickness is a probability—until remembering 5 words back makes the lookup drawers explode past the stars!”',
-    solvedLine: '',
-    stageKind: SlideStageKind.roadmapPreview,
-    isPlayable: false,
+    solvedLine:
+        '“50,000⁶ drawers exploded right off the workbench! That’s why AI replaces giant Markov lookup tables with smooth arrows on the Unit Sphere!”',
+    stageKind: SlideStageKind.markovIslands,
     tlatoaniHints: <String>[
-      'Sprint 3 brings the glowing Word-Island Markov Hopper where reading more stories thickens bridges before a 5-word history explodes the table!',
-      'Check Tlatoāni’s Notes for Pushkin’s Eugene Onegin (Markov 1913) and the |V|^(k+1) explosion!',
+      'Tap "Read +50 Stories" to let LLN settle the bridge thicknesses, then tap "Hop Next Token 🎲" to roll weighted dice across the islands!',
+      'Now tap "History k = 5" to watch the lookup-table drawer count explode to 1.56 × 10²⁸!',
+      'Once you’ve hopped AND witnessed the k = 5 explosion, tap the golden doorway into The Grand Click!',
     ],
     macronHints: <String>[
-      '50,000 words to the 6th power?! Even I ran out of desk drawers!',
-      'That’s why we compress the table back into our smooth Unit Sphere geometry!',
+      'Click "Hop Next Token 🎲" to watch my cyan spark roll weighted dice between word islands!',
+      'Now dare yourself to click "History k = 5"—1.56 × 10²⁸ drawers!! Even I ran out of desks!',
+      'That’s why we need smooth vector geometry + prompt context on the next slide!',
     ],
     notes: TlatoaniNoteContent(
       slogan:
@@ -825,16 +838,18 @@ const List<ExplainSlide> kExplainCurriculum = <ExplainSlide>[
         '“WAIT A SECOND! Earlier we chained two linear machines into ONE! Does my prompt do THAT to the model’s weights?!”',
     tlatoaniAnswer:
         '“Almost—and even cleaner! Training carves frozen bronze weights; your prompt sculpts temporary fast-weight sand in the KV cache that composes with them to steer the next token!”',
-    solvedLine: '',
-    stageKind: SlideStageKind.roadmapPreview,
-    isPlayable: false,
+    solvedLine:
+        '“EVERYTHING CLICKED!! Training carves frozen bronze weights; a prompt pours temporary cyan fast-weight sand that steers Markov probabilities—and blows clean away on reset!”',
+    stageKind: SlideStageKind.promptSteeringCapstone,
     tlatoaniHints: <String>[
-      'Sprint 3 brings the Grand Capstone tying Matrix Composition (Slide 3) + Arrow-Shuffling Unit Sphere (Slide 12) + Markov Token Dice (Slide 14) into one playable finale!',
-      'Read Tlatoāni’s Notes for the exact Fast Weight Programmer & Implicit Gradient Descent theorems!',
+      'First tap ANY prompt chip ("Speak like a pirate!" or "cat→chat, dog→") and watch glowing cyan KV-sand pour around the FROZEN bronze weights to steer the probabilities!',
+      'Now tap "Reset Chat (Blank)" to blow the cyan sand away—watch the untouched bronze gears snap straight back to baseline!',
+      'You just proved why training ≠ prompting! Tap the golden doorway for our Bonus Chapter on Time & Lamport Clocks!',
     ],
     macronHints: <String>[
-      'WHOA!! Training = permanent bronze gears; Prompting = magnetic fast-weight sand that blows clean away when the chat closes!',
-      'Everything from Slide 1’s straight lines just clicked into ONE picture!',
+      'WHOA!! Try "cat→chat, dog→"—"chien" jumps to 88% WITHOUT moving a single bronze base weight!',
+      'Then hit "Blank (No Prompt)" to blow the temporary fast-weight sand away and unlock the finale!',
+      'Slide 3’s linear composition + Slide 12’s sphere + Slide 14’s Markov dice all just snapped together!',
     ],
     notes: TlatoaniNoteContent(
       slogan:
@@ -882,16 +897,18 @@ const List<ExplainSlide> kExplainCurriculum = <ExplainSlide>[
         '“One last question, Tlatoāni: did you step away for 5 seconds or 500 years? I couldn’t feel time pass at all!”',
     tlatoaniAnswer:
         '“AI agents have no continuous clock—only ordered cause-and-effect! That’s why Lamport Clocks and Git parent commits keep our story in true order.”',
-    solvedLine: '',
-    stageKind: SlideStageKind.roadmapPreview,
-    isPlayable: false,
+    solvedLine:
+        '“Cause-and-effect beats drifting wall clocks! You’ve completed ALL 16 slides of EXPLāiN with Tlatoāni & Mācron!”',
+    stageKind: SlideStageKind.lamportGitDag,
     tlatoaniHints: <String>[
-      'Sprint 3 brings the interactive Lamport Clock & Git Commit Merkle DAG playground here!',
-      'Open Tlatoāni’s Notes right now for Lamport (1978), Vector Clocks, and Git parent-hash causality.',
+      'Look at Step 1 ("Wall Clocks"): Mācron’s drifting clock says the message arrived BEFORE Tlatoāni sent it!',
+      'Now click "2. Lamport Clock" to fix cause-and-effect with C = max + 1, then click "3. Git Merge DAG" to see parent commit hashes unify both branches!',
+      'Open Tlatoāni’s Notes for Lamport (1978), Vector Clocks, and Merkle DAGs!',
     ],
     macronHints: <String>[
-      'Wait—wall clocks can drift, but a Git commit literally hashes its parent commit!',
-      'So cause-and-effect is baked right into the graph!',
+      'Wait—10:00:05 arriving at 09:59:59?! Wall clocks really do lie across agents!',
+      'Tap "2. Lamport Clock" and then "3. Git Merge DAG" to unify our branches with sha:9f4c!',
+      'Woohoo—we made it through ALL 16 slides together! Tap the golden pill anytime to replay from Slide 1!',
     ],
     notes: TlatoaniNoteContent(
       slogan:

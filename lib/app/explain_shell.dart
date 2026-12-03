@@ -183,6 +183,7 @@ class _ExplainShellState extends State<ExplainShell>
                                   },
                                   onAdvanceViaPortal: () =>
                                       _jumpToSlide(_currentIndex + 1),
+                                  onRestartStory: () => _jumpToSlide(0),
                                   onOpenNotes: () => _openNotes(isWide),
                                 ),
                               ),

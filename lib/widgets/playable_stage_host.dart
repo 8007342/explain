@@ -3,15 +3,20 @@ import 'package:flutter/material.dart';
 
 import '../data/curriculum.dart';
 import '../games/kids_lunchbags_game.dart';
+import '../games/lamport_git_dag_game.dart';
 import '../games/linear_algebra_game.dart';
+import '../games/lln_universes_game.dart';
+import '../games/markov_islands_game.dart';
+import '../games/neural_char_game.dart';
+import '../games/neural_scale_game.dart';
+import '../games/prompt_steering_capstone_game.dart';
 import '../games/sql_planes_3d_game.dart';
 import '../games/unit_sphere_astrolabe_game.dart';
 import '../games/vector_arrows_game.dart';
 import '../theme/explain_theme.dart';
-import 'companions.dart';
 
-/// Full-height zero-scroll Flame stage host!
-/// Expands to fill the viewport cleanly with:
+/// Full-height zero-scroll Flame stage host powering ALL 16 playable slides!
+/// Expands cleanly inside 100vw × 100vh with:
 /// - `Expanded` Flame canvas ("Inside Mācron's Screen")
 /// - Floating golden Concept-as-Portal trigger once solved (zero layout jump!)
 /// - Compact single-band symbolic control dock underneath
@@ -23,6 +28,7 @@ class PlayableStageHost extends StatefulWidget {
     required this.hasNextSlide,
     required this.onSolvedChanged,
     required this.onAdvanceViaPortal,
+    required this.onRestartStory,
     required this.onOpenNotes,
   });
 
@@ -31,6 +37,7 @@ class PlayableStageHost extends StatefulWidget {
   final bool hasNextSlide;
   final ValueChanged<bool> onSolvedChanged;
   final VoidCallback onAdvanceViaPortal;
+  final VoidCallback onRestartStory;
   final VoidCallback onOpenNotes;
 
   @override
@@ -40,9 +47,15 @@ class PlayableStageHost extends StatefulWidget {
 class _PlayableStageHostState extends State<PlayableStageHost> {
   LinearAlgebraGame? _linearGame;
   VectorArrowsGame? _vectorGame;
+  NeuralCharGame? _neuralCharGame;
+  NeuralScaleGame? _neuralScaleGame;
   KidsLunchbagsGame? _kidsGame;
   SqlPlanes3dGame? _sqlGame;
   UnitSphereAstrolabeGame? _sphereGame;
+  LlnUniversesGame? _llnGame;
+  MarkovIslandsGame? _markovGame;
+  PromptSteeringCapstoneGame? _capstoneGame;
+  LamportGitDagGame? _lamportGame;
   bool _reportedSolved = false;
 
   @override
@@ -61,9 +74,15 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
     } else if (oldWidget.reducedMotion != widget.reducedMotion) {
       _linearGame?.reducedMotion = widget.reducedMotion;
       _vectorGame?.reducedMotion = widget.reducedMotion;
+      _neuralCharGame?.reducedMotion = widget.reducedMotion;
+      _neuralScaleGame?.reducedMotion = widget.reducedMotion;
       _kidsGame?.reducedMotion = widget.reducedMotion;
       _sqlGame?.reducedMotion = widget.reducedMotion;
       _sphereGame?.reducedMotion = widget.reducedMotion;
+      _llnGame?.reducedMotion = widget.reducedMotion;
+      _markovGame?.reducedMotion = widget.reducedMotion;
+      _capstoneGame?.reducedMotion = widget.reducedMotion;
+      _lamportGame?.reducedMotion = widget.reducedMotion;
     }
   }
 
@@ -111,6 +130,16 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
           reducedMotion: widget.reducedMotion,
           onPortalTriggered: _handlePortal,
         )..stateNotifier.addListener(_checkSolvedListener);
+      case SlideStageKind.neuralCharGrid:
+        _neuralCharGame = NeuralCharGame(
+          reducedMotion: widget.reducedMotion,
+          onPortalTriggered: _handlePortal,
+        )..stateNotifier.addListener(_checkSolvedListener);
+      case SlideStageKind.neuralScaleCascade:
+        _neuralScaleGame = NeuralScaleGame(
+          reducedMotion: widget.reducedMotion,
+          onPortalTriggered: _handlePortal,
+        )..stateNotifier.addListener(_checkSolvedListener);
       case SlideStageKind.kidsLunchbags:
         _kidsGame = KidsLunchbagsGame(
           reducedMotion: widget.reducedMotion,
@@ -126,17 +155,41 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
           reducedMotion: widget.reducedMotion,
           onPortalTriggered: _handlePortal,
         )..stateNotifier.addListener(_checkSolvedListener);
-      case SlideStageKind.roadmapPreview:
-        break;
+      case SlideStageKind.llnUniverses:
+        _llnGame = LlnUniversesGame(
+          reducedMotion: widget.reducedMotion,
+          onPortalTriggered: _handlePortal,
+        )..stateNotifier.addListener(_checkSolvedListener);
+      case SlideStageKind.markovIslands:
+        _markovGame = MarkovIslandsGame(
+          reducedMotion: widget.reducedMotion,
+          onPortalTriggered: _handlePortal,
+        )..stateNotifier.addListener(_checkSolvedListener);
+      case SlideStageKind.promptSteeringCapstone:
+        _capstoneGame = PromptSteeringCapstoneGame(
+          reducedMotion: widget.reducedMotion,
+          onPortalTriggered: _handlePortal,
+        )..stateNotifier.addListener(_checkSolvedListener);
+      case SlideStageKind.lamportGitDag:
+        _lamportGame = LamportGitDagGame(
+          reducedMotion: widget.reducedMotion,
+          onPortalTriggered: _handlePortal,
+        )..stateNotifier.addListener(_checkSolvedListener);
     }
   }
 
   void _checkSolvedListener() {
     final solved = (_linearGame?.stateNotifier.value.solved ?? false) ||
         (_vectorGame?.stateNotifier.value.solved ?? false) ||
+        (_neuralCharGame?.stateNotifier.value.solved ?? false) ||
+        (_neuralScaleGame?.stateNotifier.value.solved ?? false) ||
         (_kidsGame?.stateNotifier.value.solved ?? false) ||
         (_sqlGame?.stateNotifier.value.solved ?? false) ||
-        (_sphereGame?.stateNotifier.value.solved ?? false);
+        (_sphereGame?.stateNotifier.value.solved ?? false) ||
+        (_llnGame?.stateNotifier.value.solved ?? false) ||
+        (_markovGame?.stateNotifier.value.solved ?? false) ||
+        (_capstoneGame?.stateNotifier.value.solved ?? false) ||
+        (_lamportGame?.stateNotifier.value.solved ?? false);
     if (solved && !_reportedSolved) {
       _reportedSolved = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -146,20 +199,36 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
   }
 
   void _handlePortal() {
-    if (widget.hasNextSlide) widget.onAdvanceViaPortal();
+    if (widget.hasNextSlide) {
+      widget.onAdvanceViaPortal();
+    } else {
+      widget.onRestartStory();
+    }
   }
 
   void _disposeGames() {
     _linearGame?.stateNotifier.removeListener(_checkSolvedListener);
     _vectorGame?.stateNotifier.removeListener(_checkSolvedListener);
+    _neuralCharGame?.stateNotifier.removeListener(_checkSolvedListener);
+    _neuralScaleGame?.stateNotifier.removeListener(_checkSolvedListener);
     _kidsGame?.stateNotifier.removeListener(_checkSolvedListener);
     _sqlGame?.stateNotifier.removeListener(_checkSolvedListener);
     _sphereGame?.stateNotifier.removeListener(_checkSolvedListener);
+    _llnGame?.stateNotifier.removeListener(_checkSolvedListener);
+    _markovGame?.stateNotifier.removeListener(_checkSolvedListener);
+    _capstoneGame?.stateNotifier.removeListener(_checkSolvedListener);
+    _lamportGame?.stateNotifier.removeListener(_checkSolvedListener);
     _linearGame = null;
     _vectorGame = null;
+    _neuralCharGame = null;
+    _neuralScaleGame = null;
     _kidsGame = null;
     _sqlGame = null;
     _sphereGame = null;
+    _llnGame = null;
+    _markovGame = null;
+    _capstoneGame = null;
+    _lamportGame = null;
   }
 
   @override
@@ -171,9 +240,6 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
   @override
   Widget build(BuildContext context) {
     final pal = ExplainPalette.of(context);
-    if (widget.slide.stageKind == SlideStageKind.roadmapPreview) {
-      return _buildRoadmapStage(pal);
-    }
 
     return Container(
       padding: const EdgeInsets.all(8),
@@ -185,7 +251,6 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Expanded full-bleed Flame canvas!
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
@@ -198,7 +263,6 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
                     right: 10,
                     child: _buildWatchTlatoaniPill(),
                   ),
-                  // Floating golden Concept-as-Portal pill (appears ONLY once solved!)
                   Positioned(
                     left: 16,
                     right: 16,
@@ -210,7 +274,6 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
             ),
           ),
           const SizedBox(height: 8),
-          // Compact single-band symbolic control dock (zero scrolling!)
           _buildCompactControlDock(pal),
         ],
       ),
@@ -228,6 +291,18 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
       return GameWidget<VectorArrowsGame>(
         key: ValueKey<String>('vec-${widget.slide.id}'),
         game: _vectorGame!,
+      );
+    }
+    if (_neuralCharGame != null) {
+      return GameWidget<NeuralCharGame>(
+        key: ValueKey<String>('nchar-${widget.slide.id}'),
+        game: _neuralCharGame!,
+      );
+    }
+    if (_neuralScaleGame != null) {
+      return GameWidget<NeuralScaleGame>(
+        key: ValueKey<String>('nscale-${widget.slide.id}'),
+        game: _neuralScaleGame!,
       );
     }
     if (_kidsGame != null) {
@@ -248,6 +323,30 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
         game: _sphereGame!,
       );
     }
+    if (_llnGame != null) {
+      return GameWidget<LlnUniversesGame>(
+        key: ValueKey<String>('lln-${widget.slide.id}'),
+        game: _llnGame!,
+      );
+    }
+    if (_markovGame != null) {
+      return GameWidget<MarkovIslandsGame>(
+        key: ValueKey<String>('markov-${widget.slide.id}'),
+        game: _markovGame!,
+      );
+    }
+    if (_capstoneGame != null) {
+      return GameWidget<PromptSteeringCapstoneGame>(
+        key: ValueKey<String>('cap-${widget.slide.id}'),
+        game: _capstoneGame!,
+      );
+    }
+    if (_lamportGame != null) {
+      return GameWidget<LamportGitDagGame>(
+        key: ValueKey<String>('lamport-${widget.slide.id}'),
+        game: _lamportGame!,
+      );
+    }
     return const SizedBox.shrink();
   }
 
@@ -264,12 +363,23 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
       SlideStageKind.vectorScaleIntro => 'DRAG TIP OR SLIDE c TO (4, 2)',
       SlideStageKind.vectorTipToTail => 'HOOK PINK TAIL TO CYAN TIP → (5, 3)',
       SlideStageKind.vectorBasisSpan => 'TUNE KNOBS (a, b) TO (1, 3)',
+      SlideStageKind.neuralCharGrid =>
+        'TAP PIXELS · NUDGE WEIGHTS DOWNHILL (GRADIENT DESCENT)',
+      SlideStageKind.neuralScaleCascade =>
+        'FLIP "river bank" ↔ "money bank" TO SEE ABSTRACT NODES SHIFT',
       SlideStageKind.kidsLunchbags => '3 KIDS × 3 BAGS = 9  →  CHECK NAME TAGS!',
       SlideStageKind.spreadsheetsPlanes3d =>
         'GLIDE THE MORPH SLIDER  ·  DRAG TO ORBIT 3D',
       SlideStageKind.unitSphereAstrolabe =>
         '28 LIVE ARROWS FROM (0,0,0)  ·  TURN ORDER-BY DIALS!',
-      SlideStageKind.roadmapPreview => '',
+      SlideStageKind.llnUniverses =>
+        '10 PARALLEL UNIVERSES  ·  COMPARE WEAK SNAPSHOT VS STRONG TUNNEL',
+      SlideStageKind.markovIslands =>
+        'READ STORIES → HOP TOKEN DICE → CRANK HISTORY TO k=5',
+      SlideStageKind.promptSteeringCapstone =>
+        'POUR PROMPT KV-SAND INTO FROZEN BRONZE WEIGHTS → THEN RESET CHAT',
+      SlideStageKind.lamportGitDag =>
+        'COMPARE SKEWED WALL CLOCKS → LAMPORT CLOCKS → GIT MERGE DAG',
     };
 
     return Container(
@@ -297,9 +407,15 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
         onPressed: () {
           _linearGame?.runTlatoaniDemo();
           _vectorGame?.runTlatoaniDemo();
+          _neuralCharGame?.runTlatoaniDemo();
+          _neuralScaleGame?.runTlatoaniDemo();
           _kidsGame?.runTlatoaniDemo();
           _sqlGame?.runTlatoaniDemo();
           _sphereGame?.runTlatoaniDemo();
+          _llnGame?.runTlatoaniDemo();
+          _markovGame?.runTlatoaniDemo();
+          _capstoneGame?.runTlatoaniDemo();
+          _lamportGame?.runTlatoaniDemo();
         },
         style: TextButton.styleFrom(
           backgroundColor: ExplainColors.stageRecess.withValues(alpha: 0.88),
@@ -326,8 +442,6 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
   }
 
   Widget _buildFloatingPortalIfSolved(ExplainPalette pal) {
-    if (!widget.hasNextSlide) return const SizedBox.shrink();
-
     Widget portalChip(String label) {
       return Center(
         child: Material(
@@ -361,8 +475,10 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
+                  Icon(
+                    widget.hasNextSlide
+                        ? Icons.arrow_forward_rounded
+                        : Icons.replay_rounded,
                     size: 18,
                     color: ExplainColors.stageRecess,
                   ),
@@ -388,6 +504,22 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
             s.solved ? portalChip(s.portalLabel) : const SizedBox.shrink(),
       );
     }
+    if (_neuralCharGame != null) {
+      return ValueListenableBuilder<NeuralCharSnapshot>(
+        valueListenable: _neuralCharGame!.stateNotifier,
+        builder: (_, s, _) => s.solved
+            ? portalChip('Letter recognized! Scale up to Words & Abstract Nodes →')
+            : const SizedBox.shrink(),
+      );
+    }
+    if (_neuralScaleGame != null) {
+      return ValueListenableBuilder<NeuralScaleSnapshot>(
+        valueListenable: _neuralScaleGame!.stateNotifier,
+        builder: (_, s, _) => s.solved
+            ? portalChip('Abstract nodes lit! Meet 3 Kids × 3 Lunchbags →')
+            : const SizedBox.shrink(),
+      );
+    }
     if (_kidsGame != null) {
       return ValueListenableBuilder<KidsLunchSnapshot>(
         valueListenable: _kidsGame!.stateNotifier,
@@ -408,7 +540,39 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
       return ValueListenableBuilder<AstrolabeSnapshot>(
         valueListenable: _sphereGame!.stateNotifier,
         builder: (_, s, _) => s.solved
-            ? portalChip('Kayak is just 2 hops away! Continue to Probability →')
+            ? portalChip('Kayak is 2 hops away! Explore Large Numbers →')
+            : const SizedBox.shrink(),
+      );
+    }
+    if (_llnGame != null) {
+      return ValueListenableBuilder<LlnSnapshot>(
+        valueListenable: _llnGame!.stateNotifier,
+        builder: (_, s, _) => s.solved
+            ? portalChip('Tunnel locked! Turn counts into Markov Chains →')
+            : const SizedBox.shrink(),
+      );
+    }
+    if (_markovGame != null) {
+      return ValueListenableBuilder<MarkovIslandsSnapshot>(
+        valueListenable: _markovGame!.stateNotifier,
+        builder: (_, s, _) => s.solved
+            ? portalChip('Drawers exploded! See The Grand Click (Prompts) →')
+            : const SizedBox.shrink(),
+      );
+    }
+    if (_capstoneGame != null) {
+      return ValueListenableBuilder<CapstoneSnapshot>(
+        valueListenable: _capstoneGame!.stateNotifier,
+        builder: (_, s, _) => s.solved
+            ? portalChip('Inference clicked! Visit Bonus: Lamport Clocks →')
+            : const SizedBox.shrink(),
+      );
+    }
+    if (_lamportGame != null) {
+      return ValueListenableBuilder<LamportDagSnapshot>(
+        valueListenable: _lamportGame!.stateNotifier,
+        builder: (_, s, _) => s.solved
+            ? portalChip('All 16 slides complete! Replay from Slide 1 ↺')
             : const SizedBox.shrink(),
       );
     }
@@ -428,6 +592,18 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
         builder: (_, snap, _) => _buildVectorControls(pal, snap),
       );
     }
+    if (_neuralCharGame != null) {
+      return ValueListenableBuilder<NeuralCharSnapshot>(
+        valueListenable: _neuralCharGame!.stateNotifier,
+        builder: (_, snap, _) => _buildNeuralCharControls(pal, snap),
+      );
+    }
+    if (_neuralScaleGame != null) {
+      return ValueListenableBuilder<NeuralScaleSnapshot>(
+        valueListenable: _neuralScaleGame!.stateNotifier,
+        builder: (_, snap, _) => _buildNeuralScaleControls(pal, snap),
+      );
+    }
     if (_kidsGame != null) {
       return ValueListenableBuilder<KidsLunchSnapshot>(
         valueListenable: _kidsGame!.stateNotifier,
@@ -444,6 +620,30 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
       return ValueListenableBuilder<AstrolabeSnapshot>(
         valueListenable: _sphereGame!.stateNotifier,
         builder: (_, snap, _) => _buildSphereControls(pal, snap),
+      );
+    }
+    if (_llnGame != null) {
+      return ValueListenableBuilder<LlnSnapshot>(
+        valueListenable: _llnGame!.stateNotifier,
+        builder: (_, snap, _) => _buildLlnControls(pal, snap),
+      );
+    }
+    if (_markovGame != null) {
+      return ValueListenableBuilder<MarkovIslandsSnapshot>(
+        valueListenable: _markovGame!.stateNotifier,
+        builder: (_, snap, _) => _buildMarkovControls(pal, snap),
+      );
+    }
+    if (_capstoneGame != null) {
+      return ValueListenableBuilder<CapstoneSnapshot>(
+        valueListenable: _capstoneGame!.stateNotifier,
+        builder: (_, snap, _) => _buildCapstoneControls(pal, snap),
+      );
+    }
+    if (_lamportGame != null) {
+      return ValueListenableBuilder<LamportDagSnapshot>(
+        valueListenable: _lamportGame!.stateNotifier,
+        builder: (_, snap, _) => _buildLamportControls(pal, snap),
       );
     }
     return const SizedBox.shrink();
@@ -525,17 +725,27 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
               onSelected: (_) => _linearGame!.setChainStage(0),
             ),
             ChoiceChip(
-              label: Text(snap.flippedOrder ? '1. Stretch (B)' : '1. Rotate 90° (A)'),
+              label: Text(
+                snap.flippedOrder ? '1. Stretch (B)' : '1. Rotate 90° (A)',
+              ),
               selected: snap.chainStage == 1,
               onSelected: (_) => _linearGame!.setChainStage(1),
             ),
             ChoiceChip(
-              label: Text(snap.flippedOrder ? '2. Then Rotate A(B)' : '2. Then Stretch B(A)'),
+              label: Text(
+                snap.flippedOrder
+                    ? '2. Then Rotate A(B)'
+                    : '2. Then Stretch B(A)',
+              ),
               selected: snap.chainStage == 2,
               onSelected: (_) => _linearGame!.setChainStage(2),
             ),
             ChoiceChip(
-              label: Text(snap.flippedOrder ? '3. ONE Matrix (A·B)!' : '3. ONE Matrix (B·A)!'),
+              label: Text(
+                snap.flippedOrder
+                    ? '3. ONE Matrix (A·B)!'
+                    : '3. ONE Matrix (B·A)!',
+              ),
               selected: snap.chainStage == 3,
               selectedColor: pal.portalBg,
               labelStyle: TextStyle(
@@ -683,6 +893,61 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
     }
   }
 
+  Widget _buildNeuralCharControls(ExplainPalette pal, NeuralCharSnapshot snap) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final letter in NeuralCharGame.labels)
+          ChoiceChip(
+            label: Text('Draw "$letter"'),
+            selected: snap.activePreset == letter,
+            onSelected: (_) => _neuralCharGame!.loadPreset(letter),
+          ),
+        FilledButton.tonalIcon(
+          onPressed: _neuralCharGame!.nudgeWeightsDownhill,
+          icon: const Icon(Icons.trending_down, size: 16),
+          label: Text('Nudge Weights (Step ${snap.trainSteps}/5)'),
+        ),
+        OutlinedButton(
+          onPressed: _neuralCharGame!.toggleRelu,
+          child: Text(snap.reluEnabled ? 'ReLU Fold: ON ✓' : 'ReLU Fold: OFF'),
+        ),
+        _pill(
+          'Guess: "${snap.predictedLabel}" (${(snap.confidence * 100).round()}%)',
+          snap.solved ? ExplainColors.stageGold : pal.accentTeal,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNeuralScaleControls(
+    ExplainPalette pal,
+    NeuralScaleSnapshot snap,
+  ) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (var i = 0; i < NeuralScaleGame.phrases.length; i++)
+          ChoiceChip(
+            label: Text('"${NeuralScaleGame.phrases[i]}"'),
+            selected: snap.phraseIndex == i,
+            selectedColor: pal.portalBg,
+            labelStyle: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: snap.phraseIndex == i ? pal.portalFg : pal.ink,
+            ),
+            onSelected: (_) => _neuralScaleGame!.selectPhrase(i),
+          ),
+        const SizedBox(width: 4),
+        _pill(snap.highlightStory, pal.accentTeal),
+      ],
+    );
+  }
+
   Widget _buildKidsControls(ExplainPalette pal, KidsLunchSnapshot snap) {
     return Wrap(
       spacing: 8,
@@ -735,36 +1000,39 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            for (final (val, label) in stops)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(label, style: const TextStyle(fontSize: 11.5)),
-                  selected: (snap.morph - val).abs() < 0.16,
-                  selectedColor: pal.portalBg,
-                  labelStyle: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: (snap.morph - val).abs() < 0.16
-                        ? pal.portalFg
-                        : pal.ink,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (val, label) in stops)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(label, style: const TextStyle(fontSize: 11.5)),
+                    selected: (snap.morph - val).abs() < 0.16,
+                    selectedColor: pal.portalBg,
+                    labelStyle: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: (snap.morph - val).abs() < 0.16
+                          ? pal.portalFg
+                          : pal.ink,
+                    ),
+                    onSelected: (_) => _sqlGame!.setMorph(val),
                   ),
-                  onSelected: (_) => _sqlGame!.setMorph(val),
                 ),
+              const SizedBox(width: 6),
+              _pill('${snap.survivingRows} rows', pal.accentTeal),
+              const SizedBox(width: 6),
+              TextButton(
+                onPressed: () => _sqlGame!.setCameraPreset('iso'),
+                child: const Text('Iso'),
               ),
-            const Spacer(),
-            _pill('${snap.survivingRows} rows', pal.accentTeal),
-            const SizedBox(width: 6),
-            TextButton(
-              onPressed: () => _sqlGame!.setCameraPreset('iso'),
-              child: const Text('Iso'),
-            ),
-            TextButton(
-              onPressed: () => _sqlGame!.setCameraPreset('top'),
-              child: const Text('Top'),
-            ),
-          ],
+              TextButton(
+                onPressed: () => _sqlGame!.setCameraPreset('top'),
+                child: const Text('Top'),
+              ),
+            ],
+          ),
         ),
         Row(
           children: [
@@ -826,15 +1094,19 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
         const SizedBox(height: 4),
         Row(
           children: [
-            _pill(
-              snap.contradictionMode
-                  ? '0 matches · Hallucination!'
-                  : 'Hops to Kayak: ${snap.hopsToKayak}  ·  Near: ${snap.nearestNeighbors}',
-              snap.contradictionMode ? pal.accentCoral : pal.accentTeal,
+            Flexible(
+              flex: 2,
+              child: _pill(
+                snap.contradictionMode
+                    ? '0 matches · Hallucination!'
+                    : 'Hops: ${snap.hopsToKayak} · ${snap.nearestNeighbors}',
+                snap.contradictionMode ? pal.accentCoral : pal.accentTeal,
+              ),
             ),
             const SizedBox(width: 10),
             Text('ZOOM:', style: ExplainTypography.eyebrow(color: pal.muted)),
             Expanded(
+              flex: 1,
               child: Slider(
                 value: snap.zoom,
                 min: 0.0,
@@ -861,6 +1133,140 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
               ),
             ),
           ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLlnControls(ExplainPalette pal, LlnSnapshot snap) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        FilledButton.tonalIcon(
+          onPressed: () => _llnGame!.addFlips(60),
+          icon: const Icon(Icons.casino_outlined, size: 16),
+          label: Text('+60 Coin Flips (N = ${snap.nFlips})'),
+        ),
+        ChoiceChip(
+          label: const Text('Weak Law (Snapshot)'),
+          selected: snap.lens == LlnLensMode.weakSnapshot,
+          selectedColor: pal.portalBg,
+          labelStyle: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: snap.lens == LlnLensMode.weakSnapshot
+                ? pal.portalFg
+                : pal.ink,
+          ),
+          onSelected: (_) => _llnGame!.setLens(LlnLensMode.weakSnapshot),
+        ),
+        ChoiceChip(
+          label: const Text('Strong Law (Forever Tunnel)'),
+          selected: snap.lens == LlnLensMode.strongTunnel,
+          selectedColor: pal.portalBg,
+          labelStyle: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: snap.lens == LlnLensMode.strongTunnel
+                ? pal.portalFg
+                : pal.ink,
+          ),
+          onSelected: (_) => _llnGame!.setLens(LlnLensMode.strongTunnel),
+        ),
+        _pill(
+          '${snap.insideBandCount}/10 inside band · U1=${(snap.heroMean * 100).toStringAsFixed(1)}%',
+          pal.accentTeal,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMarkovControls(ExplainPalette pal, MarkovIslandsSnapshot snap) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        OutlinedButton(
+          onPressed: _markovGame!.readMoreStories,
+          child: Text('Read Stories (${snap.storiesRead}/100)'),
+        ),
+        FilledButton.tonalIcon(
+          onPressed: _markovGame!.hopNextToken,
+          icon: const Icon(Icons.casino, size: 16),
+          label: const Text('Hop Next Token 🎲'),
+        ),
+        for (final k in const <int>[1, 2, 5])
+          ChoiceChip(
+            label: Text('History k=$k'),
+            selected: snap.historyK == k,
+            selectedColor: k == 5 ? pal.accentCoral : pal.portalBg,
+            labelStyle: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: snap.historyK == k ? pal.portalFg : pal.ink,
+            ),
+            onSelected: (_) => _markovGame!.setHistoryK(k),
+          ),
+        _pill('“${snap.sentence}”', pal.accentTeal),
+      ],
+    );
+  }
+
+  Widget _buildCapstoneControls(ExplainPalette pal, CapstoneSnapshot snap) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (var i = 0; i < PromptSteeringCapstoneGame.promptNames.length; i++)
+          ChoiceChip(
+            label: Text(
+              i == 0
+                  ? 'Reset Chat (Blank)'
+                  : PromptSteeringCapstoneGame.promptNames[i],
+            ),
+            selected: snap.promptIndex == i,
+            selectedColor: pal.portalBg,
+            labelStyle: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: snap.promptIndex == i ? pal.portalFg : pal.ink,
+            ),
+            onSelected: (_) => _capstoneGame!.selectPrompt(i),
+          ),
+        _pill('Top Next Token: "${snap.topToken}"', ExplainColors.stageGold),
+      ],
+    );
+  }
+
+  Widget _buildLamportControls(ExplainPalette pal, LamportDagSnapshot snap) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ChoiceChip(
+          label: const Text('1. Wall Clocks (Skewed!)'),
+          selected: snap.mode == ClockViewMode.skewedWallClock,
+          onSelected: (_) =>
+              _lamportGame!.setMode(ClockViewMode.skewedWallClock),
+        ),
+        ChoiceChip(
+          label: const Text('2. Lamport Clock (C = max + 1)'),
+          selected: snap.mode == ClockViewMode.lamportLogical,
+          onSelected: (_) =>
+              _lamportGame!.setMode(ClockViewMode.lamportLogical),
+        ),
+        ChoiceChip(
+          label: const Text('3. Git Merge Commit (Merkle DAG)'),
+          selected: snap.mode == ClockViewMode.gitMerkleDag,
+          selectedColor: pal.portalBg,
+          labelStyle: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: snap.mode == ClockViewMode.gitMerkleDag
+                ? pal.portalFg
+                : pal.ink,
+          ),
+          onSelected: (_) => _lamportGame!.setMode(ClockViewMode.gitMerkleDag),
         ),
       ],
     );
@@ -926,69 +1332,6 @@ class _PlayableStageHostState extends State<PlayableStageHost> {
         text,
         overflow: TextOverflow.ellipsis,
         style: ExplainTypography.mono(size: 12, color: accent),
-      ),
-    );
-  }
-
-  Widget _buildRoadmapStage(ExplainPalette pal) {
-    return Container(
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        color: pal.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: pal.border),
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 660),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
-                  MacronAvatar(size: 64, mood: MacronMood.focused),
-                  SizedBox(width: 16),
-                  TlatoaniAvatar(size: 68, mood: TlatoaniMood.smiling),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'NEXT SPRINT PLAYABLE STAGE · NOTES & CITATIONS READY NOW',
-                textAlign: TextAlign.center,
-                style: ExplainTypography.eyebrow(color: pal.accentTeal),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                widget.slide.notes.slogan,
-                textAlign: TextAlign.center,
-                style: ExplainTypography.slogan(
-                  size: 22,
-                  color: pal.ink,
-                ),
-              ),
-              const SizedBox(height: 22),
-              Wrap(
-                spacing: 12,
-                runSpacing: 10,
-                alignment: WrapAlignment.center,
-                children: [
-                  FilledButton.icon(
-                    onPressed: widget.onOpenNotes,
-                    icon: const Icon(Icons.menu_book_outlined, size: 18),
-                    label: const Text('Read Tlatoāni’s Notes & Citations'),
-                  ),
-                  if (widget.hasNextSlide)
-                    OutlinedButton.icon(
-                      onPressed: widget.onAdvanceViaPortal,
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                      label: const Text('Continue Story →'),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
