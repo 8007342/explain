@@ -78,17 +78,29 @@ Every page SHALL combine:
 
 ---
 
-### Requirement: First Playable Flame Visualizers
+### Requirement: Full-Screen Zero-Scroll Storybook Slide Layout
 
-The initial build SHALL ship interactive Flame visualizers for:
-1. **Pretty Vector Arrows (`[arrow, arrow, ...]`)**: Distinctly styled vector arrows (thickness, solid/dashed/dotted shafts, color, custom arrowheads) supporting scalar stretching, tip-to-tail chaining with magnetic snap and live `[arrow₁, arrow₂]` array sync, and 2-knob linear combination / basis span exploration (including collinear span collapse).
-2. **SQL Planes / 3D Inner-Join Visualizer**: Pure-Dart 3D-projected orbital Flame canvas with pre-split Z-sorted tile quads demonstrating Table A (Plane A), perpendicular Table B (Plane B), Cartesian Product extrusion (`A × B`), `INNER JOIN` intersection collapse, and `WHERE` slicing plane filtering.
-3. **Unit Sphere (`r = 1`) + Concept Dials Preview (Tlatoāni's Astrolabe)**: Interactive 3D unit sphere with horizon-locked zoom (~1/3 globe curvature preserved), great-circle query arrow trail, and abstract concept dials steering between concept neighborhoods and illustrating empty-intersection hallucinations.
+Every playable slide SHALL fit cleanly within a single viewport (`100vw × 100vh`) with **zero vertical scrolling** on standard desktop and tablet viewports (`>= 1024×680`), reading like an interactive picture-book slide rather than a scrolling webpage:
+- Prominent, large, child-friendly first-person **Mācron & Tlatoāni dialogue** at the top driving the single cohesive story.
+- An expanded, full-bleed interactive Flame stage occupying the center of the screen with minimal, clear controls.
+- Gently animated clickable **Tlatoāni & Mācron** hint companions floating cleanly along the bottom-left edge (tapping either opens a welcoming, zero-shame hint popover without causing vertical scroll).
+- The permanent bottom-right gray watermark `"EXPLāiN by Tlatoāni"` linking to `https://www.linkedin.com/in/luisdanielrangeltovar/`.
 
-#### Scenario: Executing the SQL Planes pipeline
+#### Scenario: Viewing any playable slide on desktop
 
-- **WHEN** the learner steps through `FROM critters` -> `+ snacks` -> `CROSS JOIN` -> `INNER JOIN` -> `WHERE spicy = false` on the 3D SQL Planes stage
-- **THEN** the canvas animates 12 Cartesian pair tiles collapsing to 3 matching intersection tiles and then 2 glowing surviving `WHERE` tiles, which elevate into the portal to the next slide
+- **WHEN** the user opens or jumps to any playable slide at `1280×720`
+- **THEN** the header bar, large story prompt, full Flame canvas, compact stage controls, clickable companions, and bottom-right watermark all fit inside the viewport with zero vertical scrolling and zero layout overflow
+
+---
+
+### Requirement: Complete 16-Slide Pedagogical Ladder
+
+The curriculum SHALL start at the foundational root of **Linear Algebra & Matrix Multiplication** (straightness preservation -> matrices warping grids -> chaining two matrices into ONE combined matrix `B·A` -> matrices of matrices into tensors), flow through **Colorful Vector Arrows**, **Neural Networks** (1 character -> words -> sentences -> abstract nodes), **3 Kids × 3 Lunchbags -> Spreadsheets as 3D Planes** (continuous slider from planes -> volume -> intersection -> filtered intersection), **Noisy Arrow-Filled Unit Sphere** (every vector drawn from `(0,0,0)` to the `r=1` surface, physically shuffling and bouncing under `ORDER BY` Concept Dials), **Weak vs. Strong Law of Large Numbers -> Markov Chains -> Prompt Context Steering**, and finish with **Bonus: Lamport Clocks & Git DAGs**.
+
+#### Scenario: Turning ORDER BY dials on the noisy Unit Sphere
+
+- **WHEN** the user turns the 3 Concept Dials on the Unit Sphere slide
+- **THEN** all existing origin-to-surface arrows visibly shuffle and spring-bounce around the sphere into their new proximity ordering, turning noisy chaos into aligned neighborhoods just a few hops from the target
 
 ---
 

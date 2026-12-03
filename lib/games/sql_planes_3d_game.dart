@@ -6,30 +6,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/explain_theme.dart';
 
-enum SqlPlaneStep {
-  tableA,
-  tableAB,
-  crossJoin,
-  innerJoin,
-  whereFiltered,
-}
-
-class SqlPlanesSnapshot {
-  const SqlPlanesSnapshot({
-    required this.step,
-    required this.survivingRows,
-    required this.solved,
-    required this.sqlPreview,
-    required this.hoveredSummary,
-  });
-
-  final SqlPlaneStep step;
-  final int survivingRows;
-  final bool solved;
-  final String sqlPreview;
-  final String hoveredSummary;
-}
-
 class CritterRow {
   const CritterRow(this.name, this.snackId);
   final String name;
@@ -41,6 +17,29 @@ class SnackRow {
   final int id;
   final String name;
   final bool spicy;
+}
+
+class SqlPlanesSnapshot {
+  const SqlPlanesSnapshot({
+    required this.morph,
+    required this.stageIndex,
+    required this.stageTitle,
+    required this.survivingRows,
+    required this.solved,
+    required this.summary,
+  });
+
+  /// Smooth continuous slider 0.0 -> 1.0:
+  /// 0.00 = Two Perpendicular Spreadsheets (Planes)
+  /// 0.33 = 3D Cross-Product Volume (12 combinations)
+  /// 0.67 = Intersection Projection (3 matching rows)
+  /// 1.00 = Filtered Intersection (2 mild winning rows)
+  final double morph;
+  final int stageIndex; // 0..3
+  final String stageTitle;
+  final int survivingRows;
+  final bool solved;
+  final String summary;
 }
 
 class _Quad3D {
@@ -65,17 +64,19 @@ class _Quad3D {
   final double strokeWidth;
 }
 
-/// Pure-Dart 3D-projected Flame visualizer for SQL Tables as Planes in 3D Space:
-/// - Plane A (`critters`) along X
-/// - Perpendicular Plane B (`snacks`) along Y
-/// - Cartesian product (`CROSS JOIN`) sweeping 12 tiles
-/// - `INNER JOIN` collapsing to the 3 matching intersection tiles
-/// - `WHERE spicy = false` slicing plane carving out the 2 glowing portal tiles!
+/// Pure-Dart 3D-projected Flame visualizer for "Spreadsheets as 3D Planes":
+/// Controlled by ONE smooth continuous slider (`0.0 -> 1.0`) gliding cleanly through:
+///   0.00 -> Two Perpendicular Spreadsheet Planes
+///   0.33 -> 3D Cross-Product Volume (12 floating cells)
+///   0.67 -> Matching Intersection Projection (3 matches)
+///   1.00 -> Filtered Intersection (`mild only` glass plane -> 2 golden rows!)
 class SqlPlanes3dGame extends FlameGame with DragCallbacks, TapCallbacks {
   SqlPlanes3dGame({
     required this.reducedMotion,
     required this.onPortalTriggered,
-  });
+  }) {
+    stateNotifier = ValueNotifier<SqlPlanesSnapshot>(_buildSnapshot());
+  }
 
   bool reducedMotion;
   final VoidCallback onPortalTriggered;
@@ -93,101 +94,98 @@ class SqlPlanes3dGame extends FlameGame with DragCallbacks, TapCallbacks {
     SnackRow(3, 'Nopal', false),
   ];
 
-  final ValueNotifier<SqlPlanesSnapshot> stateNotifier =
-      ValueNotifier<SqlPlanesSnapshot>(
-    const SqlPlanesSnapshot(
-      step: SqlPlaneStep.tableA,
-      survivingRows: 4,
-      solved: false,
-      sqlPreview: 'SELECT * FROM critters',
-      hoveredSummary: 'Drag anywhere to orbit the 3D tables!',
-    ),
-  );
+  late final ValueNotifier<SqlPlanesSnapshot> stateNotifier;
 
-  SqlPlaneStep _step = SqlPlaneStep.tableA;
+  double _morph = 0.0;
+  double _targetMorph = 0.0;
   double _yaw = -0.68;
-  double _pitch = 0.56;
+  double _pitch = 0.55;
   double _targetYaw = -0.68;
-  double _targetPitch = 0.56;
+  double _targetPitch = 0.55;
   double _clock = 0;
-
   bool _demoRunning = false;
-  double _demoTimer = 0;
 
-  // Cached portal screen polygon center for tap-to-advance
   Offset _portalScreenCenter = Offset.zero;
 
   @override
   Color backgroundColor() => ExplainColors.stageCanvas;
 
-  void setStep(SqlPlaneStep step) {
+  void setMorph(double value) {
     _demoRunning = false;
-    _step = step;
-    _emit();
+    _targetMorph = value.clamp(0.0, 1.0);
+    if (reducedMotion) _morph = _targetMorph;
+    stateNotifier.value = _buildSnapshot();
   }
 
   void setCameraPreset(String preset) {
     switch (preset) {
       case 'top':
-        _targetYaw = -0.10;
+        _targetYaw = -0.08;
         _targetPitch = 1.24;
       case 'side':
         _targetYaw = -1.32;
         _targetPitch = 0.34;
       default:
         _targetYaw = -0.68;
-        _targetPitch = 0.56;
+        _targetPitch = 0.55;
     }
   }
 
   void runTlatoaniDemo() {
     if (reducedMotion) {
-      _step = SqlPlaneStep.whereFiltered;
-      _emit();
+      _targetMorph = 1.0;
+      _morph = 1.0;
+      stateNotifier.value = _buildSnapshot();
       return;
     }
     _demoRunning = true;
-    _demoTimer = 0;
-    _step = SqlPlaneStep.tableA;
-    _emit();
+    _targetMorph = 0.0;
+    _morph = 0.0;
   }
 
-  void _emit() {
-    final (rows, sql, summary) = switch (_step) {
-      SqlPlaneStep.tableA => (
-          4,
-          'SELECT * FROM critters',
-          'Plane A holds 4 critters along X. Add the perpendicular snacks table next!',
-        ),
-      SqlPlaneStep.tableAB => (
-          7,
-          'FROM critters, snacks  (two perpendicular planes)',
-          'Two finite planes meet at a corner. Extrude them with CROSS JOIN to see all 12 pairs!',
-        ),
-      SqlPlaneStep.crossJoin => (
-          12,
-          'SELECT * FROM critters CROSS JOIN snacks',
-          '4 × 3 = 12 candidate pairs fill the grid! Now apply INNER JOIN to match snack keys.',
-        ),
-      SqlPlaneStep.innerJoin => (
-          3,
-          'FROM critters INNER JOIN snacks ON critters.snack = snacks.id',
-          '9 mismatches vanish (including Quetzal & Nopal). 3 matches remain—now slice with WHERE!',
-        ),
-      SqlPlaneStep.whereFiltered => (
-          2,
-          'FROM critters INNER JOIN snacks ON critters.snack = snacks.id WHERE spicy = false',
-          '2 golden tiles survived: (Mācron, Cacao) & (Capybara, Cacao). Tap them to step forward!',
-        ),
-    };
-
-    stateNotifier.value = SqlPlanesSnapshot(
-      step: _step,
-      survivingRows: rows,
-      solved: _step == SqlPlaneStep.whereFiltered,
-      sqlPreview: sql,
-      hoveredSummary: summary,
-    );
+  SqlPlanesSnapshot _buildSnapshot() {
+    final m = _targetMorph;
+    if (m < 0.18) {
+      return SqlPlanesSnapshot(
+        morph: m,
+        stageIndex: 0,
+        stageTitle: '1. Two Spreadsheet Planes',
+        survivingRows: 7,
+        solved: false,
+        summary:
+            'Two flat spreadsheets standing at 90°. Glide the slider right to sweep their 3D Volume!',
+      );
+    } else if (m < 0.52) {
+      return SqlPlanesSnapshot(
+        morph: m,
+        stageIndex: 1,
+        stageTitle: '2. 3D Cross-Product Volume',
+        survivingRows: 12,
+        solved: false,
+        summary:
+            'Crossing both planes fills a 3D volume of 4 × 3 = 12 candidate pairs! Keep gliding to collapse to Matches.',
+      );
+    } else if (m < 0.85) {
+      return SqlPlanesSnapshot(
+        morph: m,
+        stageIndex: 2,
+        stageTitle: '3. Matching Intersection',
+        survivingRows: 3,
+        solved: false,
+        summary:
+            'Where the spreadsheet IDs match, 12 pairs collapse to 3 glowing matches! Glide to 100% to filter.',
+      );
+    } else {
+      return SqlPlanesSnapshot(
+        morph: m,
+        stageIndex: 3,
+        stageTitle: '4. Filtered Intersection',
+        survivingRows: 2,
+        solved: true,
+        summary:
+            'The amber filter glass keeps only 2 mild winners: (Mācron, Cacao) & (Capybara, Cacao)!',
+      );
+    }
   }
 
   @override
@@ -195,46 +193,40 @@ class SqlPlanes3dGame extends FlameGame with DragCallbacks, TapCallbacks {
     super.update(dt);
     _clock += dt;
 
-    final alpha = reducedMotion ? 1.0 : 1.0 - math.exp(-12.0 * dt);
-    _yaw += (_targetYaw - _yaw) * alpha;
-    _pitch += (_targetPitch - _pitch) * alpha;
-
     if (_demoRunning) {
-      _demoTimer += dt;
-      final idx = (_demoTimer / 0.75).floor().clamp(0, 4);
-      final target = SqlPlaneStep.values[idx];
-      if (target != _step) {
-        _step = target;
-        _emit();
-      }
-      if (idx == 4) {
+      _targetMorph = (_targetMorph + dt * 0.42).clamp(0.0, 1.0);
+      if (_targetMorph >= 1.0) {
         _demoRunning = false;
       }
+      stateNotifier.value = _buildSnapshot();
     }
+
+    final alpha = reducedMotion ? 1.0 : 1.0 - math.exp(-11.0 * dt);
+    _morph += (_targetMorph - _morph) * alpha;
+    _yaw += (_targetYaw - _yaw) * alpha;
+    _pitch += (_targetPitch - _pitch) * alpha;
   }
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
     _targetYaw += event.localDelta.x * 0.0085;
-    _targetPitch = (_targetPitch + event.localDelta.y * 0.0075).clamp(0.24, 1.32);
+    _targetPitch = (_targetPitch + event.localDelta.y * 0.0075).clamp(0.22, 1.32);
   }
 
   @override
   void onTapDown(TapDownEvent event) {
-    if (_step == SqlPlaneStep.whereFiltered) {
+    if (_targetMorph >= 0.85) {
       final pos = Offset(event.localPosition.x, event.localPosition.y);
-      if ((pos - _portalScreenCenter).distance <= 115) {
+      if ((pos - _portalScreenCenter).distance <= 120) {
         onPortalTriggered();
       }
     }
   }
 
-  // Weak-perspective 3D projection: world (x, y, z) -> (screen Offset, camera Z)
   (Offset, double) _project(double wx, double wy, double wz) {
-    // Center around (1.8, 1.3, 0.3)
     final x = wx - 1.8;
     final y = wy - 1.3;
-    final z = wz - 0.25;
+    final z = wz - 0.30;
 
     final cy = math.cos(_yaw);
     final sy = math.sin(_yaw);
@@ -248,7 +240,7 @@ class SqlPlanes3dGame extends FlameGame with DragCallbacks, TapCallbacks {
 
     const focal = 12.0;
     final scale = focal / (focal - y2);
-    final unit = (math.min(size.x, size.y) / 6.2).clamp(38.0, 74.0);
+    final unit = (math.min(size.x, size.y) / 6.0).clamp(38.0, 74.0);
     final u = size.x * 0.5 + x1 * scale * unit;
     final v = size.y * 0.56 - z2 * scale * unit;
     return (Offset(u, v), y2);
@@ -287,13 +279,18 @@ class SqlPlanes3dGame extends FlameGame with DragCallbacks, TapCallbacks {
     super.render(canvas);
     if (size.x <= 0 || size.y <= 0) return;
 
+    // Continuous smooth phase parameters from `_morph` in [0, 1]
+    final volumeT = (_morph / 0.33).clamp(0.0, 1.0);
+    final joinT = ((_morph - 0.33) / 0.34).clamp(0.0, 1.0);
+    final filterT = ((_morph - 0.67) / 0.33).clamp(0.0, 1.0);
+
     final quads = <_Quad3D>[];
 
-    // 1. Plane A: `critters` header strip along X (y = -0.95..-0.15, z = 0)
+    // 1. Spreadsheet A (`Critters` plane along X)
     for (var i = 0; i < critters.length; i++) {
       final c = critters[i];
       final hasMatch = snacks.any((s) => s.id == c.snackId);
-      final dimmed = _step.index >= SqlPlaneStep.innerJoin.index && !hasMatch;
+      final dim = hasMatch ? 0.0 : joinT * 0.7;
       quads.add(
         _makeQuad(
           <(double, double, double)>[
@@ -302,145 +299,145 @@ class SqlPlanes3dGame extends FlameGame with DragCallbacks, TapCallbacks {
             (i + 0.95, -0.14, 0),
             (i + 0.05, -0.14, 0),
           ],
-          fill: dimmed
-              ? ExplainColors.stageGrid.withValues(alpha: 0.35)
-              : ExplainColors.teal.withValues(alpha: 0.45),
-          stroke: dimmed ? ExplainColors.stageGrid : ExplainColors.cyanGlow,
+          fill: ExplainColors.teal.withValues(alpha: 0.44 * (1 - dim)),
+          stroke: ExplainColors.cyanGlow.withValues(alpha: 1 - dim * 0.8),
           label: c.name,
-          sublabel: 'key=${c.snackId}',
-          labelColor: dimmed ? ExplainColors.stageMuted : ExplainColors.stageInk,
+          sublabel: 'snack #${c.snackId}',
+          labelColor:
+              ExplainColors.stageInk.withValues(alpha: 1 - dim * 0.7),
         ),
       );
     }
 
-    // 2. Plane B: perpendicular upright wall `snacks` along Y (x = -0.20, z = 0..0.95)
-    if (_step.index >= SqlPlaneStep.tableAB.index) {
-      for (var j = 0; j < snacks.length; j++) {
-        final s = snacks[j];
-        final hasMatch = critters.any((c) => c.snackId == s.id);
-        final filteredOut =
-            (_step == SqlPlaneStep.whereFiltered && s.spicy) ||
-                (_step.index >= SqlPlaneStep.innerJoin.index && !hasMatch);
-        quads.add(
-          _makeQuad(
-            <(double, double, double)>[
-              (-0.22, j + 0.06, 0.0),
-              (-0.22, j + 0.94, 0.0),
-              (-0.22, j + 0.94, 0.96),
-              (-0.22, j + 0.06, 0.96),
-            ],
-            fill: filteredOut
-                ? ExplainColors.stageGrid.withValues(alpha: 0.25)
-                : ExplainColors.axolotlPink.withValues(alpha: 0.34),
-            stroke:
-                filteredOut ? ExplainColors.stageGrid : ExplainColors.axolotlPink,
-            label: s.name,
-            sublabel: s.spicy ? 'id=${s.id} · spicy' : 'id=${s.id} · mild',
-            labelColor:
-                filteredOut ? ExplainColors.stageMuted : ExplainColors.stageInk,
-          ),
-        );
-      }
+    // 2. Spreadsheet B (`Snacks` upright plane along Y)
+    for (var j = 0; j < snacks.length; j++) {
+      final s = snacks[j];
+      final hasMatch = critters.any((c) => c.snackId == s.id);
+      final dim = (!hasMatch ? joinT * 0.7 : 0.0) +
+          (s.spicy ? filterT * 0.65 : 0.0);
+      final d = dim.clamp(0.0, 0.78);
+      quads.add(
+        _makeQuad(
+          <(double, double, double)>[
+            (-0.22, j + 0.06, 0.0),
+            (-0.22, j + 0.94, 0.0),
+            (-0.22, j + 0.94, 0.96),
+            (-0.22, j + 0.06, 0.96),
+          ],
+          fill: ExplainColors.axolotlPink.withValues(alpha: 0.34 * (1 - d)),
+          stroke: ExplainColors.axolotlPink.withValues(alpha: 1 - d * 0.8),
+          label: s.name,
+          sublabel: s.spicy ? '#${s.id} · spicy' : '#${s.id} · mild',
+          labelColor: ExplainColors.stageInk.withValues(alpha: 1 - d * 0.7),
+        ),
+      );
     }
 
-    // 3. Pre-split Cartesian / Join / WHERE cells (4 x 3 individual sub-tiles => zero Z-fighting!)
-    var portalSumX = 0.0;
-    var portalSumY = 0.0;
+    // 3. 3D Volume / Intersection / Filtered Tiles
+    var portalX = 0.0;
+    var portalY = 0.0;
     var portalCount = 0;
 
-    if (_step.index >= SqlPlaneStep.crossJoin.index) {
+    if (volumeT > 0.03) {
       final pulse =
-          reducedMotion ? 1.0 : 0.88 + 0.12 * math.sin(_clock * 4.0);
+          reducedMotion ? 1.0 : 0.90 + 0.10 * math.sin(_clock * 4.2);
 
       for (var i = 0; i < critters.length; i++) {
         for (var j = 0; j < snacks.length; j++) {
           final c = critters[i];
           final s = snacks[j];
-          final isJoinMatch = c.snackId == s.id;
-          final survivesWhere = isJoinMatch && !s.spicy;
+          final isMatch = c.snackId == s.id;
+          final survives = isMatch && !s.spicy;
 
-          var zHeight = 0.0;
-          Color fill;
-          Color stroke;
+          // Smooth height & opacity morph!
+          double zBase;
+          double alpha;
+          Color fillColor;
+          Color strokeColor;
           String? label;
-          var strokeW = 1.1;
+          double strokeW = 1.2;
 
-          if (_step == SqlPlaneStep.crossJoin) {
-            fill = ExplainColors.stageTeal.withValues(alpha: 0.18);
-            stroke = ExplainColors.stageTeal.withValues(alpha: 0.55);
-            label = isJoinMatch ? 'match!' : '×';
-          } else if (_step == SqlPlaneStep.innerJoin) {
-            if (isJoinMatch) {
-              zHeight = 0.42;
-              fill = ExplainColors.cyanGlow.withValues(alpha: 0.36);
-              stroke = ExplainColors.cyanGlow;
-              label = '${c.name}\n+ ${s.name}';
-              strokeW = 2.0;
-            } else {
-              zHeight = -0.18;
-              fill = ExplainColors.stageGrid.withValues(alpha: 0.12);
-              stroke = ExplainColors.stageGrid.withValues(alpha: 0.35);
-            }
+          if (!isMatch) {
+            // Puff up into 3D volume, then sink & fade during INNER JOIN
+            zBase = 0.22 * volumeT * (1 - joinT) - 0.22 * joinT;
+            alpha = volumeT * (1 - 0.86 * joinT);
+            fillColor = ExplainColors.stageTeal.withValues(alpha: 0.20 * alpha);
+            strokeColor = ExplainColors.stageTeal.withValues(alpha: 0.55 * alpha);
+            label = joinT < 0.45 ? '×' : null;
+          } else if (!survives) {
+            // Matches INNER JOIN, then gets sliced out by WHERE spicy=false
+            zBase = 0.22 * volumeT + 0.24 * joinT - 0.36 * filterT;
+            alpha = volumeT * (1 - 0.65 * filterT);
+            fillColor = Color.lerp(
+              ExplainColors.cyanGlow.withValues(alpha: 0.34 * alpha),
+              ExplainColors.stageCoral.withValues(alpha: 0.20 * alpha),
+              filterT,
+            )!;
+            strokeColor = Color.lerp(
+              ExplainColors.cyanGlow,
+              ExplainColors.stageCoral,
+              filterT,
+            )!
+                .withValues(alpha: alpha);
+            label = filterT > 0.6 ? 'spicy!' : '${c.name}\n+ ${s.name}';
+            strokeW = 1.8;
           } else {
-            // WHERE spicy = false
-            if (survivesWhere) {
-              zHeight = 0.62;
-              fill = ExplainColors.stageGold.withValues(alpha: 0.36 * pulse);
-              stroke = ExplainColors.stageGold;
-              label = '${c.name}\n+ ${s.name}';
-              strokeW = 2.6;
-            } else if (isJoinMatch) {
-              zHeight = 0.05;
-              fill = ExplainColors.stageCoral.withValues(alpha: 0.16);
-              stroke = ExplainColors.stageCoral.withValues(alpha: 0.55);
-              label = 'spicy!';
-            } else {
-              zHeight = -0.22;
-              fill = ExplainColors.stageGrid.withValues(alpha: 0.08);
-              stroke = ExplainColors.stageGrid.withValues(alpha: 0.25);
-            }
+            // Golden winner! Rises proudly above the plane
+            zBase = 0.22 * volumeT + 0.24 * joinT + 0.24 * filterT;
+            alpha = volumeT;
+            fillColor = Color.lerp(
+              ExplainColors.cyanGlow.withValues(alpha: 0.34 * alpha),
+              ExplainColors.stageGold.withValues(alpha: 0.38 * alpha * pulse),
+              filterT,
+            )!;
+            strokeColor = Color.lerp(
+              ExplainColors.cyanGlow,
+              ExplainColors.stageGold,
+              filterT,
+            )!;
+            label = '${c.name}\n+ ${s.name}';
+            strokeW = 1.8 + 1.0 * filterT;
           }
 
           final quad = _makeQuad(
             <(double, double, double)>[
-              (i + 0.08, j + 0.08, zHeight),
-              (i + 0.92, j + 0.08, zHeight),
-              (i + 0.92, j + 0.92, zHeight),
-              (i + 0.08, j + 0.92, zHeight),
+              (i + 0.08, j + 0.08, zBase),
+              (i + 0.92, j + 0.08, zBase),
+              (i + 0.92, j + 0.92, zBase),
+              (i + 0.08, j + 0.92, zBase),
             ],
-            fill: fill,
-            stroke: stroke,
+            fill: fillColor,
+            stroke: strokeColor,
             label: label,
             strokeWidth: strokeW,
           );
           quads.add(quad);
 
-          if (_step == SqlPlaneStep.whereFiltered && survivesWhere) {
-            final cx =
+          if (survives && filterT > 0.5) {
+            portalX +=
                 quad.corners.fold(0.0, (a, b) => a + b.dx) / quad.corners.length;
-            final cy =
+            portalY +=
                 quad.corners.fold(0.0, (a, b) => a + b.dy) / quad.corners.length;
-            portalSumX += cx;
-            portalSumY += cy;
             portalCount++;
           }
         }
       }
     }
 
-    // 4. Translucent amber WHERE slicing plane separating spicy (j=0) from mild (j>=1)
-    if (_step == SqlPlaneStep.whereFiltered) {
+    // 4. Translucent amber WHERE glass pane sliding in during filterT
+    if (filterT > 0.04) {
+      final yGlass = 0.0 + 1.0 * filterT;
       for (var i = 0; i < critters.length; i++) {
         quads.add(
           _makeQuad(
             <(double, double, double)>[
-              (i.toDouble(), 1.0, -0.25),
-              (i + 1.0, 1.0, -0.25),
-              (i + 1.0, 1.0, 1.05),
-              (i.toDouble(), 1.0, 1.05),
+              (i.toDouble(), yGlass, -0.22),
+              (i + 1.0, yGlass, -0.22),
+              (i + 1.0, yGlass, 1.05),
+              (i.toDouble(), yGlass, 1.05),
             ],
-            fill: ExplainColors.stageGold.withValues(alpha: 0.14),
-            stroke: ExplainColors.stageGold.withValues(alpha: 0.72),
+            fill: ExplainColors.stageGold.withValues(alpha: 0.14 * filterT),
+            stroke: ExplainColors.stageGold.withValues(alpha: 0.78 * filterT),
             strokeWidth: 1.5,
           ),
         );
@@ -448,11 +445,9 @@ class SqlPlanes3dGame extends FlameGame with DragCallbacks, TapCallbacks {
     }
 
     if (portalCount > 0) {
-      _portalScreenCenter =
-          Offset(portalSumX / portalCount, portalSumY / portalCount);
+      _portalScreenCenter = Offset(portalX / portalCount, portalY / portalCount);
     }
 
-    // Painter's algorithm sort: back-to-front by camera depth
     quads.sort((a, b) => a.camZ.compareTo(b.camZ));
 
     final path = Path();

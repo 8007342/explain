@@ -31,79 +31,82 @@ class _Vec3 {
   _Vec3 operator +(_Vec3 o) => _Vec3(x + o.x, y + o.y, z + o.z);
   _Vec3 operator -(_Vec3 o) => _Vec3(x - o.x, y - o.y, z - o.z);
   _Vec3 operator *(double s) => _Vec3(x * s, y * s, z * s);
-
-  static _Vec3 slerp(_Vec3 a, _Vec3 b, double t) {
-    final d = a.dot(b).clamp(-1.0, 1.0);
-    final theta = math.acos(d);
-    if (theta < 1e-4) return a;
-    final sinT = math.sin(theta);
-    final w1 = math.sin((1 - t) * theta) / sinT;
-    final w2 = math.sin(t * theta) / sinT;
-    return (a * w1 + b * w2).normalized();
-  }
 }
 
-class SphereConceptNode {
-  const SphereConceptNode({
+class _SphereArrowItem {
+  _SphereArrowItem({
     required this.label,
-    required this.vibe,
-    required this.physics,
-    required this.wordplay,
-  });
+    required this.noiseDir,
+    required this.dial1Match,
+    required this.dial2Match,
+    required this.dial3Match,
+    required this.hueColor,
+  })  : currentPos = noiseDir,
+        targetPos = noiseDir,
+        velocity = const _Vec3(0, 0, 0);
 
   final String label;
-  final double vibe; // -1 tax work .. 0 cozy .. +1 fun/chaotic
-  final double physics; // -1 liquid .. 0 pocket .. +1 heavy >1kg
-  final double wordplay; // -1 one syllable .. 0 neutral .. +1 spelled with A
+  final _Vec3 noiseDir;
+  final int dial1Match; // 0..3 matching dial1Stops
+  final int dial2Match; // 0..3 matching dial2Stops
+  final int dial3Match; // 0..3 matching dial3Stops
+  final Color hueColor;
 
-  _Vec3 get _unitVec => _Vec3(vibe, physics, 0.72 + wordplay * 0.65).normalized();
+  _Vec3 currentPos;
+  _Vec3 targetPos;
+  _Vec3 velocity;
 }
 
 class AstrolabeSnapshot {
   const AstrolabeSnapshot({
-    required this.vibeIndex,
-    required this.physicsIndex,
-    required this.wordplayIndex,
+    required this.dial1Idx,
+    required this.dial2Idx,
+    required this.dial3Idx,
     required this.zoom,
     required this.contradictionMode,
-    required this.nearestConcept,
-    required this.nearestCosine,
+    required this.alignedCount,
+    required this.hopsToKayak,
+    required this.nearestNeighbors,
     required this.solved,
   });
 
-  final int vibeIndex; // 0: Tax work, 1: Cozy, 2: Fun on weekends
-  final int physicsIndex; // 0: Liquid, 1: Fits in pocket, 2: Weighs > 1kg
-  final int wordplayIndex; // 0: One syllable, 1: Quirky, 2: Spelled with 'A'
-  final double zoom; // 0..1 (horizon-locked so ~1/3 globe stays visible!)
+  final int dial1Idx;
+  final int dial2Idx;
+  final int dial3Idx;
+  final double zoom;
   final bool contradictionMode;
-  final String nearestConcept;
-  final double nearestCosine;
+  final int alignedCount;
+  final int hopsToKayak;
+  final String nearestNeighbors;
   final bool solved;
 }
 
-/// Interactive 3D Unit Sphere (`r = 1`) + Abstract Concept Dials ("Tlatoāni's Astrolabe").
+/// Interactive 3D Noisy Unit Sphere (`r = 1`) with Origin-to-Surface Arrows!
 ///
-/// Features:
-/// - Horizon-Locked Grazing Zoom: even at `zoom = 1.0`, the camera clamps at
-///   `d_min = 1.42 R` and pitches smoothly so ~1/3 of the curved sphere horizon
-///   remains framed overhead.
-/// - Great-circle SLERP query trail leaving `Pebble` toward `Kayak`.
-/// - Contradiction Mode showing empty-intersection Hallucination Territory!
+/// Key visual breakthrough requested by the user:
+/// - The sphere starts PACKED AND NOISY (28 vectors across the globe).
+/// - EVERY SINGLE DOT on the surface has its actual glowing arrow shooting from
+///   the center `(0, 0, 0)` out to `r = 1`.
+/// - Turning the 3 discrete unrelated `ORDER BY` dials physically SHUFFLES AND
+///   SPRING-BOUNCES ALL 28 arrows around the sphere into a fresh proximity layout —
+///   proving it is the exact same universe of arrows, simply re-ordered so `Kayak`
+///   bounces right next to our starting vector (`2 hops away`!)!
+/// - Horizon-Locked Grazing Zoom keeps ~1/3 of the curved globe framed overhead.
 class UnitSphereAstrolabeGame extends FlameGame
     with DragCallbacks, TapCallbacks {
   UnitSphereAstrolabeGame({
     required this.reducedMotion,
     required this.onPortalTriggered,
   }) {
-    _recomputeTarget(pushTrail: false);
-    _currentQuery = _targetQuery;
+    _items = _createUniverse();
+    _recomputeOrderByTargets(snapImmediately: true);
     stateNotifier = ValueNotifier<AstrolabeSnapshot>(_buildSnapshot());
   }
 
   bool reducedMotion;
   final VoidCallback onPortalTriggered;
 
-  // Discrete, wildly unrelated feature stops — just like opaque AI weight features!
+  // Discrete, wildly unrelated AI-weight ORDER BY fields!
   static const List<String> dial1Stops = <String>[
     'Fun on weekends',
     "Spelled with 'A'",
@@ -123,198 +126,276 @@ class UnitSphereAstrolabeGame extends FlameGame
     'Starts a meeting',
   ];
 
-  // Each discrete unrelated stop contributes an independent directional pull on S²!
-  static const List<_Vec3> _dial1Dirs = <_Vec3>[
-    _Vec3(0.85, 0.42, 0.31), // Fun on weekends
-    _Vec3(0.28, 0.15, 0.95), // Spelled with 'A'
-    _Vec3(0.45, 0.88, 0.16), // Weighs > 1 kg
-    _Vec3(-0.82, -0.18, 0.54), // Can be folded
-  ];
-  static const List<_Vec3> _dial2Dirs = <_Vec3>[
-    _Vec3(0.55, 0.58, 0.60), // Older than radio
-    _Vec3(0.22, -0.12, 0.97), // Smells faintly green
-    _Vec3(-0.18, -0.84, 0.51), // Survives a microwave
-    _Vec3(-0.91, 0.15, 0.38), // Used in spreadsheets
-  ];
-  static const List<_Vec3> _dial3Dirs = <_Vec3>[
-    _Vec3(0.82, 0.45, 0.35), // Floats on water
-    _Vec3(0.18, -0.22, 0.96), // Fits in a coat pocket
-    _Vec3(0.52, 0.78, -0.35), // Has a loud cousin
-    _Vec3(-0.88, -0.20, 0.43), // Starts a meeting
-  ];
-
-  static const List<SphereConceptNode> concepts = <SphereConceptNode>[
-    SphereConceptNode(label: 'Pebble', vibe: 0.05, physics: 0.0, wordplay: -0.35),
-    SphereConceptNode(label: 'Kayak', vibe: 0.96, physics: 0.95, wordplay: 0.96),
-    SphereConceptNode(label: 'Llama', vibe: 0.72, physics: 0.85, wordplay: 0.78),
-    SphereConceptNode(label: 'Tuba', vibe: 0.68, physics: 0.88, wordplay: 0.32),
-    SphereConceptNode(label: 'Catapult', vibe: 0.95, physics: 0.98, wordplay: 0.45),
-    SphereConceptNode(label: 'Avocado', vibe: 0.25, physics: 0.05, wordplay: 0.88),
-    SphereConceptNode(label: 'Mango', vibe: 0.38, physics: 0.02, wordplay: 0.65),
-    SphereConceptNode(label: 'Toast', vibe: -0.05, physics: -0.05, wordplay: -0.75),
-    SphereConceptNode(label: 'USB Stick', vibe: -0.45, physics: 0.08, wordplay: -0.45),
-    SphereConceptNode(label: 'Tax Form', vibe: -0.96, physics: -0.05, wordplay: 0.25),
-    SphereConceptNode(label: 'Filing Cabinet', vibe: -0.92, physics: 0.94, wordplay: 0.15),
-    SphereConceptNode(label: 'Stapler', vibe: -0.78, physics: 0.22, wordplay: 0.40),
-    SphereConceptNode(label: 'Espresso', vibe: -0.25, physics: -0.92, wordplay: -0.15),
-    SphereConceptNode(label: 'Soup', vibe: 0.15, physics: -0.94, wordplay: -0.85),
-    SphereConceptNode(label: 'Puddle', vibe: 0.55, physics: -0.88, wordplay: -0.20),
-    SphereConceptNode(label: 'Lava Lamp', vibe: 0.88, physics: -0.68, wordplay: 0.85),
-  ];
-
+  late final List<_SphereArrowItem> _items;
   late final ValueNotifier<AstrolabeSnapshot> stateNotifier;
 
-  int _vibeIdx = 1;
-  int _physicsIdx = 2;
-  int _wordplayIdx = 1;
-  double _zoom = 0.15;
+  // Start noisy / misaligned so the reader feels the chaos snap into order!
+  int _dial1 = 3; // Can be folded
+  int _dial2 = 2; // Survives a microwave
+  int _dial3 = 3; // Starts a meeting
+  double _zoom = 0.20;
   bool _contradiction = false;
-
-  _Vec3 _currentQuery = concepts.first._unitVec;
-  _Vec3 _targetQuery = concepts.first._unitVec;
-  final List<_Vec3> _trail = <_Vec3>[concepts.first._unitVec];
-
-  double _userYawOffset = 0.0;
-  double _userPitchOffset = 0.0;
-  double _clock = 0.0;
   bool _solved = false;
 
+  double _userYaw = 0.0;
+  double _userPitch = 0.0;
+  double _clock = 0.0;
   Offset _kayakScreenPos = Offset.zero;
+
+  static const _Vec3 _starterAnchor = _Vec3(0.0, 0.14, 0.99);
 
   @override
   Color backgroundColor() => ExplainColors.stageCanvas;
 
-  void setDials({int? vibe, int? physics, int? wordplay}) {
+  static List<_SphereArrowItem> _createUniverse() {
+    // Deterministic Fibonacci-sphere noise distribution for 28 concepts
+    const specs = <(String, int, int, int, Color)>[
+      ('Kayak', 0, 0, 0, ExplainColors.stageGold),
+      ('Canoe', 0, 0, 0, ExplainColors.cyanGlow),
+      ('Paddle', 0, 0, 0, ExplainColors.cyanGlow),
+      ('Raft', 0, 0, 0, ExplainColors.stageTeal),
+      ('Avocado', 1, 1, 1, ExplainColors.axolotlPink),
+      ('Lime', 1, 1, 1, ExplainColors.stageTeal),
+      ('Mango', 1, 1, 1, ExplainColors.stageGold),
+      ('Pebble', 1, 0, 1, ExplainColors.stageInk),
+      ('Tax Form', 3, 3, 3, ExplainColors.stageCoral),
+      ('Spreadsheet', 3, 3, 3, ExplainColors.stageCoral),
+      ('Origami Crane', 3, 0, 1, ExplainColors.axolotlPink),
+      ('Tuba', 2, 0, 2, ExplainColors.stageGold),
+      ('Trumpet', 2, 0, 2, ExplainColors.stageTeal),
+      ('Catapult', 0, 0, 2, ExplainColors.stageCoral),
+      ('Llama', 0, 0, 2, ExplainColors.axolotlPink),
+      ('Espresso', 1, 2, 3, ExplainColors.stageGold),
+      ('Soup Mug', 2, 2, 1, ExplainColors.stageTeal),
+      ('Ceramic Bowl', 2, 2, 2, ExplainColors.stageInk),
+      ('Stapler', 1, 3, 3, ExplainColors.stageMuted),
+      ('Filing Cabinet', 2, 3, 3, ExplainColors.stageCoral),
+      ('Hammock', 0, 0, 1, ExplainColors.cyanGlow),
+      ('Surfboard', 0, 0, 0, ExplainColors.cyanGlow),
+      ('Toast', 1, 2, 1, ExplainColors.stageGold),
+      ('USB Stick', 3, 3, 1, ExplainColors.stageTeal),
+      ('Cactus', 1, 1, 2, ExplainColors.axolotlPink),
+      ('Rubber Duck', 0, 2, 0, ExplainColors.stageGold),
+      ('Accordion', 3, 0, 2, ExplainColors.axolotlPink),
+      ('Compass', 0, 0, 1, ExplainColors.cyanGlow),
+    ];
+
+    final list = <_SphereArrowItem>[];
+    final goldenAngle = math.pi * (3 - math.sqrt(5));
+    for (var i = 0; i < specs.length; i++) {
+      final (label, d1, d2, d3, color) = specs[i];
+      // Spread uniformly across the sphere as initial noisy layout
+      final y = 1.0 - (i / (specs.length - 1)) * 2.0;
+      final r = math.sqrt(math.max(0.0, 1.0 - y * y));
+      final theta = goldenAngle * i * 1.7 + 0.6;
+      final dir = _Vec3(math.cos(theta) * r, y, math.sin(theta) * r).normalized();
+      list.add(
+        _SphereArrowItem(
+          label: label,
+          noiseDir: dir,
+          dial1Match: d1,
+          dial2Match: d2,
+          dial3Match: d3,
+          hueColor: color,
+        ),
+      );
+    }
+    return list;
+  }
+
+  void setDials({int? d1, int? d2, int? d3}) {
     _contradiction = false;
-    if (vibe != null) _vibeIdx = vibe.clamp(0, 3);
-    if (physics != null) _physicsIdx = physics.clamp(0, 3);
-    if (wordplay != null) _wordplayIdx = wordplay.clamp(0, 3);
-    _recomputeTarget(pushTrail: true);
-    _emit();
+    if (d1 != null) _dial1 = d1.clamp(0, 3);
+    if (d2 != null) _dial2 = d2.clamp(0, 3);
+    if (d3 != null) _dial3 = d3.clamp(0, 3);
+    _recomputeOrderByTargets(snapImmediately: reducedMotion);
+    stateNotifier.value = _buildSnapshot();
   }
 
   void setZoom(double z) {
     _zoom = z.clamp(0.0, 1.0);
-    _emit();
+    stateNotifier.value = _buildSnapshot();
   }
 
   void toggleContradiction() {
     _contradiction = !_contradiction;
-    if (_contradiction) {
-      // Opposite Vibe (-1 & +1) cancels X to ~0, landing in barren crater!
-      _targetQuery = const _Vec3(0.02, -0.58, -0.81).normalized();
-      _trail.add(_targetQuery);
-      if (_trail.length > 28) _trail.removeAt(0);
-    } else {
-      _recomputeTarget(pushTrail: true);
-    }
-    _emit();
+    _recomputeOrderByTargets(snapImmediately: reducedMotion);
+    stateNotifier.value = _buildSnapshot();
   }
 
   void runTlatoaniDemo() {
     _contradiction = false;
-    _vibeIdx = 0; // Fun on weekends
-    _physicsIdx = 0; // Older than radio
-    _wordplayIdx = 0; // Floats on water -> Kayak!
-    _zoom = 0.72;
-    _recomputeTarget(pushTrail: true);
-    if (reducedMotion) {
-      _currentQuery = _targetQuery;
-    }
-    _emit();
+    _dial1 = 0; // Fun on weekends
+    _dial2 = 0; // Older than radio
+    _dial3 = 0; // Floats on water -> Kayak & friends swarm right beside Starter!
+    _zoom = 0.62;
+    _recomputeOrderByTargets(snapImmediately: reducedMotion);
+    stateNotifier.value = _buildSnapshot();
   }
 
-  void _recomputeTarget({required bool pushTrail}) {
-    final combined =
-        _dial1Dirs[_vibeIdx] + _dial2Dirs[_physicsIdx] + _dial3Dirs[_wordplayIdx];
-    _targetQuery = combined.normalized();
+  /// Re-orders ALL 28 arrows on the unit sphere according to `ORDER BY dial1, dial2, dial3`!
+  /// Every arrow keeps its identity and physically swirls & bounces to its new band:
+  /// - 3/3 matches cluster tightly right beside our front Starter Anchor!
+  /// - 2/3 matches form the middle halo ring!
+  /// - 1/3 matches form the outer equator!
+  /// - 0/3 matches scatter onto the far hemisphere!
+  void _recomputeOrderByTargets({required bool snapImmediately}) {
+    final anchor = _starterAnchor.normalized();
+    final up = const _Vec3(0, 1, 0);
+    final right = up.cross(anchor).normalized();
+    final trueUp = anchor.cross(right).normalized();
 
-    if (pushTrail) {
-      for (var k = 1; k <= 5; k++) {
-        _trail.add(_Vec3.slerp(_currentQuery, _targetQuery, k / 5.0));
+    // Group items by match score (3, 2, 1, 0) for crisp ORDER-BY concentric ordering
+    final buckets = <int, List<int>>{3: [], 2: [], 1: [], 0: []};
+    for (var i = 0; i < _items.length; i++) {
+      final item = _items[i];
+      var score = 0;
+      if (!_contradiction) {
+        if (item.dial1Match == _dial1) score++;
+        if (item.dial2Match == _dial2) score++;
+        if (item.dial3Match == _dial3) score++;
       }
-      while (_trail.length > 36) {
-        _trail.removeAt(0);
+      buckets[score]!.add(i);
+    }
+
+    for (final entry in buckets.entries) {
+      final score = entry.key;
+      final idxs = entry.value;
+      for (var k = 0; k < idxs.length; k++) {
+        final i = idxs[k];
+        final item = _items[i];
+        _Vec3 target;
+
+        if (_contradiction) {
+          // Contradictory dials push ALL real concepts away to the outer rim, leaving a barren center crater!
+          final ang = (i / _items.length) * math.pi * 2 + 0.4;
+          const polar = 1.25; // wide rim away from center
+          target = (anchor * math.cos(polar) +
+                  (right * math.cos(ang) + trueUp * math.sin(ang)) *
+                      math.sin(polar))
+              .normalized();
+        } else {
+          // Concentric proximity rings around our Starter Anchor!
+          final polar = switch (score) {
+            3 => 0.16 + 0.08 * (k / math.max(1, idxs.length)),
+            2 => 0.48 + 0.12 * ((k % 3) / 3.0),
+            1 => 0.92 + 0.16 * ((k % 4) / 4.0),
+            _ => 1.55 + 0.32 * ((k % 5) / 5.0),
+          };
+          final az = (k / math.max(1, idxs.length)) * math.pi * 2 +
+              (_dial1 * 0.7 + _dial2 * 1.1 + _dial3 * 0.5);
+          target = (anchor * math.cos(polar) +
+                  (right * math.cos(az) + trueUp * math.sin(az)) *
+                      math.sin(polar))
+              .normalized();
+        }
+
+        item.targetPos = target;
+        if (snapImmediately) {
+          item.currentPos = target;
+          item.velocity = const _Vec3(0, 0, 0);
+        } else {
+          // Give a playful tangential swirl impulse so arrows visibly bounce!
+          final swirl = item.currentPos.cross(anchor);
+          item.velocity = item.velocity + swirl * 1.6;
+        }
       }
     }
 
-    if (!_contradiction &&
-        _vibeIdx == 0 &&
-        _physicsIdx == 0 &&
-        _wordplayIdx == 0) {
+    if (!_contradiction && _dial1 == 0 && _dial2 == 0 && _dial3 == 0) {
       _solved = true;
     }
   }
 
-  (String, double) _findNearest(_Vec3 q) {
-    if (_contradiction) {
-      return ('Phantom: Liquid Tax-Return Kayak', 0.31);
-    }
-    var bestLabel = concepts.first.label;
-    var bestCos = -2.0;
-    for (final c in concepts) {
-      final dot = q.dot(c._unitVec);
-      if (dot > bestCos) {
-        bestCos = dot;
-        bestLabel = c.label;
+  AstrolabeSnapshot _buildSnapshot() {
+    var aligned = 0;
+    final topLabels = <String>[];
+    for (final it in _items) {
+      var score = 0;
+      if (!_contradiction) {
+        if (it.dial1Match == _dial1) score++;
+        if (it.dial2Match == _dial2) score++;
+        if (it.dial3Match == _dial3) score++;
+      }
+      if (score == 3) {
+        aligned++;
+        if (topLabels.length < 4) topLabels.add(it.label);
       }
     }
-    return (bestLabel, bestCos);
-  }
 
-  AstrolabeSnapshot _buildSnapshot() {
-    final (label, cosVal) = _findNearest(_targetQuery);
+    final kayakScore = _contradiction
+        ? 0
+        : ((_dial1 == 0 ? 1 : 0) + (_dial2 == 0 ? 1 : 0) + (_dial3 == 0 ? 1 : 0));
+    final hops = switch (kayakScore) {
+      3 => 2,
+      2 => 5,
+      1 => 11,
+      _ => 19,
+    };
+
     return AstrolabeSnapshot(
-      vibeIndex: _vibeIdx,
-      physicsIndex: _physicsIdx,
-      wordplayIndex: _wordplayIdx,
+      dial1Idx: _dial1,
+      dial2Idx: _dial2,
+      dial3Idx: _dial3,
       zoom: _zoom,
       contradictionMode: _contradiction,
-      nearestConcept: label,
-      nearestCosine: cosVal,
+      alignedCount: aligned,
+      hopsToKayak: hops,
+      nearestNeighbors: _contradiction
+          ? '0 real matches — Hallucination Crater!'
+          : (topLabels.isEmpty
+              ? 'Noisy cloud — keep tuning the 3 dials!'
+              : topLabels.join(' · ')),
       solved: _solved,
     );
-  }
-
-  void _emit() {
-    stateNotifier.value = _buildSnapshot();
   }
 
   @override
   void update(double dt) {
     super.update(dt);
     _clock += dt;
-    final t = reducedMotion ? 1.0 : (1.0 - math.exp(-7.5 * dt));
-    _currentQuery = _Vec3.slerp(_currentQuery, _targetQuery, t);
+    final clampedDt = dt.clamp(0.0, 0.04);
+
+    // Underdamped spring physics so all 28 arrows physically shuffle & bounce!
+    const stiffness = 28.0;
+    const damping = 5.4;
+    for (final item in _items) {
+      if (reducedMotion) {
+        item.currentPos = item.targetPos;
+        item.velocity = const _Vec3(0, 0, 0);
+        continue;
+      }
+      final disp = item.targetPos - item.currentPos;
+      final acc = disp * stiffness - item.velocity * damping;
+      item.velocity = item.velocity + acc * clampedDt;
+      item.currentPos = (item.currentPos + item.velocity * clampedDt).normalized();
+    }
   }
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
-    _userYawOffset = (_userYawOffset + event.localDelta.x * 0.006).clamp(-0.9, 0.9);
-    _userPitchOffset =
-        (_userPitchOffset + event.localDelta.y * 0.005).clamp(-0.55, 0.55);
+    _userYaw = (_userYaw + event.localDelta.x * 0.0065).clamp(-1.1, 1.1);
+    _userPitch = (_userPitch + event.localDelta.y * 0.0055).clamp(-0.6, 0.6);
   }
 
   @override
   void onTapDown(TapDownEvent event) {
     if (_solved) {
       final pos = Offset(event.localPosition.x, event.localPosition.y);
-      if ((pos - _kayakScreenPos).distance <= 68) {
+      if ((pos - _kayakScreenPos).distance <= 78) {
         onPortalTriggered();
       }
     }
   }
 
-  // Horizon-Locked Grazing Camera Projection:
-  // Keeps ~1/3 of the curved sphere silhouette visible at top even at zoom = 1.0!
-  (Offset, double, bool) _projectOnSphere(
+  (Offset, double, bool) _project(
     _Vec3 p,
     _Vec3 camPos,
     _Vec3 camRight,
     _Vec3 camUp,
     _Vec3 camForward,
     double focalPx,
-    double centerYOffset,
+    double centerY,
   ) {
     final rel = p - camPos;
     final z = rel.dot(camForward);
@@ -322,10 +403,9 @@ class UnitSphereAstrolabeGame extends FlameGame
     final y = rel.dot(camUp);
     final invZ = z > 0.1 ? focalPx / z : focalPx / 0.1;
     final sx = size.x * 0.5 + x * invZ;
-    final sy = size.y * centerYOffset - y * invZ;
-    // Exact unit-sphere horizon visibility condition: p · camPos > R² (= 1.0)
-    final visible = p.dot(camPos) > 1.02;
-    return (Offset(sx, sy), z, visible);
+    final sy = size.y * centerY - y * invZ;
+    final front = p.dot(camPos) > 1.01;
+    return (Offset(sx, sy), z, front);
   }
 
   @override
@@ -333,44 +413,40 @@ class UnitSphereAstrolabeGame extends FlameGame
     super.render(canvas);
     if (size.x <= 0 || size.y <= 0) return;
 
-    // 1. Build Horizon-Locked Grazing Camera centered around `_currentQuery`
+    // 1. Horizon-Locked Grazing Camera (~1/3 curved sphere always visible!)
     final zEase = 1 - math.pow(1 - _zoom, 3).toDouble();
-    final camDist = 3.10 + (1.44 - 3.10) * zEase; // never closer than 1.44 R!
-    final focalPx = math.min(size.x, size.y) * (1.15 + 0.52 * zEase);
+    final camDist = 3.05 + (1.46 - 3.05) * zEase;
+    final focalPx = math.min(size.x, size.y) * (1.16 + 0.50 * zEase);
 
-    // Apply small optional user orbit offset around current query direction
-    var focusDir = _currentQuery;
-    if (_userYawOffset.abs() > 1e-4) {
-      final cy = math.cos(_userYawOffset);
-      final sy = math.sin(_userYawOffset);
-      focusDir = _Vec3(
-        focusDir.x * cy + focusDir.z * sy,
-        focusDir.y,
-        -focusDir.x * sy + focusDir.z * cy,
+    var focus = _starterAnchor.normalized();
+    if (_userYaw.abs() > 1e-4) {
+      final cy = math.cos(_userYaw);
+      final sy = math.sin(_userYaw);
+      focus = _Vec3(
+        focus.x * cy + focus.z * sy,
+        focus.y,
+        -focus.x * sy + focus.z * cy,
       ).normalized();
     }
-    if (_userPitchOffset.abs() > 1e-4) {
-      final cp = math.cos(_userPitchOffset);
-      final sp = math.sin(_userPitchOffset);
-      focusDir = _Vec3(
-        focusDir.x,
-        focusDir.y * cp - focusDir.z * sp,
-        focusDir.y * sp + focusDir.z * cp,
+    if (_userPitch.abs() > 1e-4) {
+      final cp = math.cos(_userPitch);
+      final sp = math.sin(_userPitch);
+      focus = _Vec3(
+        focus.x,
+        focus.y * cp - focus.z * sp,
+        focus.y * sp + focus.z * cp,
       ).normalized();
     }
 
-    // Grazing tilt downwards slightly as zoom increases so the upper horizon stays ~1/3 from top
-    final worldUp = const _Vec3(0, 1, 0);
-    var camRight = worldUp.cross(focusDir);
-    if (camRight.length < 0.05) {
-      camRight = const _Vec3(1, 0, 0).cross(focusDir);
-    }
+    const worldUp = _Vec3(0, 1, 0);
+    var camRight = worldUp.cross(focus);
+    if (camRight.length < 0.05) camRight = const _Vec3(1, 0, 0).cross(focus);
     camRight = camRight.normalized();
-    final camUp = focusDir.cross(camRight).normalized();
+    final camUp = focus.cross(camRight).normalized();
 
-    final camDir = (focusDir - camUp * (0.24 * zEase)).normalized();
+    final camDir = (focus - camUp * (0.24 * zEase)).normalized();
     final camPos = camDir * camDist;
-    final lookTarget = (focusDir * (0.35 * zEase) + camUp * (0.14 * zEase));
+    final lookTarget = focus * (0.34 * zEase) + camUp * (0.14 * zEase);
     final camForward = (lookTarget - camPos).normalized();
     final viewRight = camForward.cross(worldUp).length > 0.05
         ? camForward.cross(worldUp).normalized()
@@ -378,8 +454,8 @@ class UnitSphereAstrolabeGame extends FlameGame
     final viewUp = viewRight.cross(camForward).normalized();
     final centerY = 0.52 + 0.14 * zEase;
 
-    // 2. Sphere silhouette limb with radial depth shading (pure Canvas!)
-    final (originScreen, originZ, _) = _projectOnSphere(
+    // 2. Sphere silhouette & atmosphere
+    final (originScreen, _, _) = _project(
       const _Vec3(0, 0, 0),
       camPos,
       viewRight,
@@ -388,20 +464,18 @@ class UnitSphereAstrolabeGame extends FlameGame
       focalPx,
       centerY,
     );
-    final limbRadius =
-        focalPx / math.sqrt(math.max(0.25, camDist * camDist - 1.0));
+    final limbR = focalPx / math.sqrt(math.max(0.25, camDist * camDist - 1.0));
+    final sphereRect = Rect.fromCircle(center: originScreen, radius: limbR);
 
-    final sphereRect =
-        Rect.fromCircle(center: originScreen, radius: limbRadius);
     canvas.drawCircle(
       originScreen,
-      limbRadius,
+      limbR,
       Paint()
         ..shader = RadialGradient(
           center: const Alignment(-0.25, -0.35),
           radius: 1.0,
-          colors: <Color>[
-            const Color(0xFF194246),
+          colors: const <Color>[
+            Color(0xFF1A4549),
             ExplainColors.stageCanvas,
             ExplainColors.stageRecess,
           ],
@@ -409,38 +483,32 @@ class UnitSphereAstrolabeGame extends FlameGame
     );
     canvas.drawCircle(
       originScreen,
-      limbRadius,
+      limbR,
       Paint()
         ..color = (_solved ? ExplainColors.stageGold : ExplainColors.cyanGlow)
-            .withValues(alpha: 0.65)
+            .withValues(alpha: 0.72)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = _solved ? 2.6 : 1.6,
+        ..strokeWidth = _solved ? 2.6 : 1.5,
     );
 
-    // Clip interior grid/bands cleanly to sphere limb
     canvas.save();
     canvas.clipPath(Path()..addOval(sphereRect));
 
-    // 3. Geodesic latitude/longitude wireframe
-    final frontGridPaint = Paint()
-      ..color = ExplainColors.stageTeal.withValues(alpha: 0.22)
-      ..strokeWidth = 1.0;
-    final backGridPaint = Paint()
-      ..color = ExplainColors.stageGrid.withValues(alpha: 0.16)
-      ..strokeWidth = 0.8;
-
+    // 3. Faint latitude/longitude grid
+    final gridPaint = Paint()
+      ..color = ExplainColors.stageTeal.withValues(alpha: 0.16)
+      ..strokeWidth = 0.9;
     for (var m = 0; m < 6; m++) {
-      final lon = m * math.pi / 6.0;
+      final lon = m * math.pi / 6;
       Offset? prev;
-      bool prevVis = false;
-      for (var step = 0; step <= 40; step++) {
-        final lat = -math.pi + step * 2 * math.pi / 40.0;
+      for (var s = 0; s <= 32; s++) {
+        final lat = -math.pi + s * 2 * math.pi / 32;
         final p = _Vec3(
           math.cos(lat) * math.cos(lon),
           math.sin(lat),
           math.cos(lat) * math.sin(lon),
         );
-        final (off, _, vis) = _projectOnSphere(
+        final (off, _, vis) = _project(
           p,
           camPos,
           viewRight,
@@ -449,109 +517,16 @@ class UnitSphereAstrolabeGame extends FlameGame
           focalPx,
           centerY,
         );
-        if (prev != null) {
-          canvas.drawLine(prev, off, (vis || prevVis) ? frontGridPaint : backGridPaint);
-        }
+        if (prev != null && vis) canvas.drawLine(prev, off, gridPaint);
         prev = off;
-        prevVis = vis;
       }
     }
 
-    for (var latDeg in const [-50.0, -25.0, 0.0, 25.0, 50.0]) {
-      final lat = latDeg * math.pi / 180.0;
-      Offset? prev;
-      bool prevVis = false;
-      for (var step = 0; step <= 44; step++) {
-        final lon = step * 2 * math.pi / 44.0;
-        final p = _Vec3(
-          math.cos(lat) * math.cos(lon),
-          math.sin(lat),
-          math.cos(lat) * math.sin(lon),
-        );
-        final (off, _, vis) = _projectOnSphere(
-          p,
-          camPos,
-          viewRight,
-          viewUp,
-          camForward,
-          focalPx,
-          centerY,
-        );
-        if (prev != null) {
-          canvas.drawLine(prev, off, (vis || prevVis) ? frontGridPaint : backGridPaint);
-        }
-        prev = off;
-        prevVis = vis;
-      }
-    }
-
-    // 4. Great-circle SLERP trail from Pebble to current query
-    if (_trail.length > 1) {
-      final trailPaint = Paint()
-        ..color = _contradiction
-            ? ExplainColors.stageCoral.withValues(alpha: 0.78)
-            : ExplainColors.stageGold.withValues(alpha: 0.75)
-        ..strokeWidth = 2.6
-        ..strokeCap = StrokeCap.round;
-      for (var i = 1; i < _trail.length; i++) {
-        final (p1, _, v1) = _projectOnSphere(
-          _trail[i - 1],
-          camPos,
-          viewRight,
-          viewUp,
-          camForward,
-          focalPx,
-          centerY,
-        );
-        final (p2, _, v2) = _projectOnSphere(
-          _trail[i],
-          camPos,
-          viewRight,
-          viewUp,
-          camForward,
-          focalPx,
-          centerY,
-        );
-        if (v1 || v2) {
-          canvas.drawLine(p1, p2, trailPaint);
-        }
-      }
-    }
-
-    // 5. Internal query vector arrow piercing from center (0, 0, 0) to surface r = 1!
-    final (qScreen, _, qVis) = _projectOnSphere(
-      _currentQuery,
-      camPos,
-      viewRight,
-      viewUp,
-      camForward,
-      focalPx,
-      centerY,
-    );
-    if (originZ > 0.2) {
-      canvas.drawCircle(
-        originScreen,
-        3.5,
-        Paint()..color = ExplainColors.stageMuted.withValues(alpha: 0.65),
-      );
-      canvas.drawLine(
-        originScreen,
-        qScreen,
-        Paint()
-          ..color = (_contradiction
-                  ? ExplainColors.stageCoral
-                  : ExplainColors.cyanGlow)
-              .withValues(alpha: qVis ? 0.9 : 0.35)
-          ..strokeWidth = 3.2
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-
-    // 6. Render Concept Stars on the sphere surface
-    for (final c in concepts) {
-      final u = c._unitVec;
-      final (pos, _, vis) = _projectOnSphere(
-        u,
+    // 4. Depth-sort ALL 28 origin-to-surface arrows so back arrows draw behind front arrows!
+    final projected = <(_SphereArrowItem, Offset, double, bool)>[];
+    for (final it in _items) {
+      final (pos, cz, vis) = _project(
+        it.currentPos,
         camPos,
         viewRight,
         viewUp,
@@ -559,75 +534,129 @@ class UnitSphereAstrolabeGame extends FlameGame
         focalPx,
         centerY,
       );
-      final sim = _currentQuery.dot(u);
-      final isKayak = c.label == 'Kayak';
-      if (isKayak) _kayakScreenPos = pos;
+      projected.add((it, pos, cz, vis));
+    }
+    projected.sort((a, b) => b.$3.compareTo(a.$3));
 
-      if (!vis) {
-        canvas.drawCircle(
-          pos,
-          2.2,
-          Paint()..color = ExplainColors.stageMuted.withValues(alpha: 0.20),
+    // Center origin core `(0, 0, 0)` where ALL 28 arrows originate!
+    canvas.drawCircle(
+      originScreen,
+      5.5,
+      Paint()..color = ExplainColors.stageInk.withValues(alpha: 0.85),
+    );
+
+    // Draw EVERY arrow from origin `(0, 0, 0)` out to its surface dot!
+    for (final (it, tipPos, _, vis) in projected) {
+      final isKayak = it.label == 'Kayak';
+      if (isKayak) _kayakScreenPos = tipPos;
+
+      final matchScore = _contradiction
+          ? 0
+          : ((it.dial1Match == _dial1 ? 1 : 0) +
+              (it.dial2Match == _dial2 ? 1 : 0) +
+              (it.dial3Match == _dial3 ? 1 : 0));
+      final hot = matchScore == 3;
+
+      final shaftAlpha = vis ? (hot ? 0.85 : 0.34) : 0.10;
+      final strokeW = hot ? 2.4 : (vis ? 1.25 : 0.8);
+      final arrowColor =
+          (isKayak && _solved) ? ExplainColors.stageGold : it.hueColor;
+
+      // Origin-to-surface arrow shaft!
+      canvas.drawLine(
+        originScreen,
+        tipPos,
+        Paint()
+          ..color = arrowColor.withValues(alpha: shaftAlpha)
+          ..strokeWidth = strokeW
+          ..strokeCap = StrokeCap.round,
+      );
+
+      // Mini directional arrowhead right at the surface tip for front arrows
+      final delta = tipPos - originScreen;
+      if (vis && delta.distance > 14) {
+        final ang = math.atan2(delta.dy, delta.dx);
+        canvas.save();
+        canvas.translate(tipPos.dx, tipPos.dy);
+        canvas.rotate(ang);
+        final headLen = hot ? 9.0 : 6.0;
+        final headPath = Path()
+          ..moveTo(0, 0)
+          ..lineTo(-headLen, -headLen * 0.48)
+          ..lineTo(-headLen * 0.72, 0)
+          ..lineTo(-headLen, headLen * 0.48)
+          ..close();
+        canvas.drawPath(
+          headPath,
+          Paint()..color = arrowColor.withValues(alpha: hot ? 0.95 : 0.65),
         );
-        continue;
+        canvas.restore();
       }
 
-      final hot = !_contradiction && sim > 0.88;
-      final dotColor = isKayak && _solved
-          ? ExplainColors.stageGold
-          : hot
-              ? ExplainColors.cyanGlow
-              : ExplainColors.stageInk.withValues(alpha: 0.72);
-      final dotR = hot ? 6.0 : 3.8;
-
-      if (hot || (isKayak && _solved)) {
+      // Surface dot
+      final dotR = hot ? 5.2 : (vis ? 3.2 : 1.8);
+      if (hot && vis) {
         canvas.drawCircle(
-          pos,
-          dotR + 7.5,
-          Paint()..color = dotColor.withValues(alpha: 0.22),
+          tipPos,
+          dotR + 6.5,
+          Paint()..color = arrowColor.withValues(alpha: 0.22),
         );
       }
-      canvas.drawCircle(pos, dotR, Paint()..color = dotColor);
+      canvas.drawCircle(
+        tipPos,
+        dotR,
+        Paint()..color = arrowColor.withValues(alpha: vis ? 0.95 : 0.22),
+      );
 
-      // Show labels crisply when zoomed or nearby
-      if (hot || isKayak || c.label == 'Pebble' || _zoom > 0.35 || sim > 0.55) {
+      // Label aligned neighbors + Kayak cleanly
+      if (vis && (hot || isKayak || _zoom > 0.50)) {
         final tp = TextPainter(
           text: TextSpan(
-            text: c.label,
+            text: it.label,
             style: TextStyle(
               color: hot || isKayak
                   ? ExplainColors.stageInk
                   : ExplainColors.stageMuted,
-              fontSize: hot || isKayak ? 12.0 : 10.5,
+              fontSize: hot || isKayak ? 11.5 : 9.8,
               fontWeight: hot || isKayak ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
           textDirection: TextDirection.ltr,
         )..layout();
-        tp.paint(canvas, pos + Offset(8, -tp.height / 2));
+        tp.paint(canvas, tipPos + Offset(7, -tp.height / 2));
       }
     }
 
-    // 7. Query Tip Marker (or Hatched Hallucination Crater!)
+    // 5. Starter Anchor + Short-Hop Golden Path to Kayak when aligned!
+    final (startPos, _, _) = _project(
+      _starterAnchor.normalized(),
+      camPos,
+      viewRight,
+      viewUp,
+      camForward,
+      focalPx,
+      centerY,
+    );
+
     if (_contradiction) {
       final pulse =
-          reducedMotion ? 1.0 : 0.82 + 0.18 * math.sin(_clock * 7.0);
+          reducedMotion ? 1.0 : 0.85 + 0.15 * math.sin(_clock * 6.5);
       canvas.drawCircle(
-        qScreen,
-        24 * pulse,
-        Paint()..color = ExplainColors.stageCoral.withValues(alpha: 0.20),
+        startPos,
+        36 * pulse,
+        Paint()..color = ExplainColors.stageCoral.withValues(alpha: 0.16),
       );
       canvas.drawCircle(
-        qScreen,
-        16,
+        startPos,
+        24,
         Paint()
           ..color = ExplainColors.stageCoral
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.4,
+          ..strokeWidth = 2.2,
       );
       final tp = TextPainter(
         text: const TextSpan(
-          text: 'EMPTY INTERSECTION\n(Hallucination Crater!)',
+          text: 'EMPTY CRATER\n(Hallucination!)',
           style: TextStyle(
             color: ExplainColors.stageCoral,
             fontSize: 10.5,
@@ -638,17 +667,29 @@ class UnitSphereAstrolabeGame extends FlameGame
         textAlign: TextAlign.center,
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(canvas, qScreen + Offset(-tp.width / 2, 20));
+      tp.paint(canvas, startPos - Offset(tp.width / 2, tp.height / 2));
     } else {
-      canvas.drawCircle(qScreen, 6.5, Paint()..color = ExplainColors.cyanGlow);
+      // Starter beacon
       canvas.drawCircle(
-        qScreen,
-        12.0,
+        startPos,
+        7.5,
         Paint()
-          ..color = ExplainColors.cyanGlow.withValues(alpha: 0.45)
+          ..color = ExplainColors.stageGold
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.8,
+          ..strokeWidth = 2.2,
       );
+      if (_solved) {
+        // Luminous 2-hop dashed bridge from Starter to Kayak!
+        final mid = Offset.lerp(startPos, _kayakScreenPos, 0.5)! +
+            const Offset(0, -10);
+        final hopPaint = Paint()
+          ..color = ExplainColors.stageGold
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(startPos, mid, hopPaint);
+        canvas.drawLine(mid, _kayakScreenPos, hopPaint);
+        canvas.drawCircle(mid, 4.0, Paint()..color = ExplainColors.stageGold);
+      }
     }
 
     canvas.restore();
